@@ -1,0 +1,178 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pill Flutuante — PulseTray</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="57d06e0b5fe48f86===../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFFFFF',
+        'on-primary': '#211F1F',
+        'primary-container': '#E5E5E5',
+        'on-primary-container': '#211F1F',
+        'secondary': '#58A6FF',
+        'on-secondary': '#090C1D',
+        'secondary-container': '#12263F',
+        'on-secondary-container': '#93C5FD',
+        'tertiary': '#6647F0',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#261D45',
+        'on-tertiary-container': '#D8CCFF',
+        'success': '#6EE7B7',
+        'on-success': '#090C1D',
+        'success-container': '#102E24',
+        'on-success-container': '#6EE7B7',
+        'error': '#FCA5A5',
+        'on-error': '#3B1219',
+        'error-container': '#4C1D24',
+        'on-error-container': '#FECDD3',
+        'background': '#211F1F',
+        'on-background': '#FFFFFF',
+        'surface': '#211F1F',
+        'surface-dim': '#191717',
+        'surface-bright': '#423E3E',
+        'surface-container-lowest': '#2E2C2C',
+        'surface-container-low': '#363333',
+        'surface-container': '#3B3838',
+        'surface-container-high': '#423E3E',
+        'surface-container-highest': '#4A4545',
+        'on-surface': '#FFFFFF',
+        'surface-variant': '#363333',
+        'on-surface-variant': '#C2BCBC',
+        'outline': '#9E9797',
+        'outline-variant': '#454141',
+        'inverse-surface': '#FFFFFF',
+        'inverse-on-surface': '#211F1F',
+        'inverse-primary': '#202020',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '20px',
+        'lg': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Sometype Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '26px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'surface-exit': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.33, 1, 0.68, 1)',
+        'surface-exit': 'ease-in',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Sometype+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .conic-ring { background: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%); padding: 1.5px; }
+  </style>
+</head>
+<body class="m-0 bg-transparent antialiased inline-block">
+  <div id="pill-ring" class="conic-ring rounded-full shadow-lg">
+    <div role="region" aria-label="Cronômetro flutuante" class="bg-surface-container-lowest rounded-full pl-4 pr-2 py-2 flex items-center justify-between gap-4 min-w-[208px]">
+      <div class="flex items-center gap-2.5">
+        <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-secondary shrink-0" aria-hidden="true"></span>
+        <span id="pill-timer" class="font-mono text-mono-lg tabular-nums text-on-surface tracking-tight">00:42:15</span>
+      </div>
+
+      <button id="pill-toggle-btn" type="button" aria-label="Parar cronômetro" title="Parar" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary border border-primary hover:bg-primary-container transition-colors duration-state-change ease-state-change shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+        <span id="pill-toggle-icon" class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stop</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let seconds = 2535;
+    let isRunning = true;
+
+    const timerEl = document.getElementById('pill-timer');
+    const dotEl = document.getElementById('status-dot');
+    const ringEl = document.getElementById('pill-ring');
+    const toggleBtn = document.getElementById('pill-toggle-btn');
+    const toggleIcon = document.getElementById('pill-toggle-icon');
+
+    function formatTime(totalSeconds) {
+      const hrs = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+      const mins = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+      const secs = String(totalSeconds % 60).padStart(2, '0');
+      return `${hrs}:${mins}:${secs}`;
+    }
+
+    function render() {
+      timerEl.textContent = formatTime(seconds);
+      if (isRunning) {
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-secondary shrink-0';
+        ringEl.className = 'conic-ring rounded-full shadow-lg';
+        toggleBtn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary border border-primary hover:bg-primary-container transition-colors duration-state-change ease-state-change shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+        toggleBtn.setAttribute('aria-label', 'Parar cronômetro');
+        toggleBtn.setAttribute('title', 'Parar');
+        toggleIcon.textContent = 'stop';
+      } else {
+        dotEl.className = 'w-2.5 h-2.5 rounded-full bg-outline shrink-0';
+        ringEl.className = 'bg-outline-variant p-[1.5px] rounded-full shadow-lg';
+        toggleBtn.className = 'inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface-container-low text-on-surface border border-outline-variant hover:border-secondary hover:text-secondary transition-colors duration-state-change ease-state-change shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary';
+        toggleBtn.setAttribute('aria-label', 'Iniciar cronômetro');
+        toggleBtn.setAttribute('title', 'Iniciar');
+        toggleIcon.textContent = 'play_arrow';
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      isRunning = !isRunning;
+      render();
+    });
+
+    setInterval(() => {
+      if (!isRunning) return;
+      seconds += 1;
+      timerEl.textContent = formatTime(seconds);
+    }, 1000);
+
+    render();
+  </script>
+
+
+</body></html>

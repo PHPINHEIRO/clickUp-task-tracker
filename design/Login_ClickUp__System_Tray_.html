@@ -1,0 +1,308 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Conectar ao ClickUp — PulseTray</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="57d06e0b5fe48f86===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFFFFF',
+        'on-primary': '#211F1F',
+        'primary-container': '#E5E5E5',
+        'on-primary-container': '#211F1F',
+        'secondary': '#58A6FF',
+        'on-secondary': '#090C1D',
+        'secondary-container': '#12263F',
+        'on-secondary-container': '#93C5FD',
+        'tertiary': '#6647F0',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#261D45',
+        'on-tertiary-container': '#D8CCFF',
+        'success': '#6EE7B7',
+        'on-success': '#090C1D',
+        'success-container': '#102E24',
+        'on-success-container': '#6EE7B7',
+        'error': '#FCA5A5',
+        'on-error': '#3B1219',
+        'error-container': '#4C1D24',
+        'on-error-container': '#FECDD3',
+        'background': '#211F1F',
+        'on-background': '#FFFFFF',
+        'surface': '#211F1F',
+        'surface-dim': '#191717',
+        'surface-bright': '#423E3E',
+        'surface-container-lowest': '#2E2C2C',
+        'surface-container-low': '#363333',
+        'surface-container': '#3B3838',
+        'surface-container-high': '#423E3E',
+        'surface-container-highest': '#4A4545',
+        'on-surface': '#FFFFFF',
+        'surface-variant': '#363333',
+        'on-surface-variant': '#C2BCBC',
+        'outline': '#9E9797',
+        'outline-variant': '#454141',
+        'inverse-surface': '#FFFFFF',
+        'inverse-on-surface': '#211F1F',
+        'inverse-primary': '#202020',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '14px',
+        'md': '20px',
+        'lg': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '20px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Sometype Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '26px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '22px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '-0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '-0.1px', fontWeight: '700' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '450ms',
+        'surface-exit': '250ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.33, 1, 0.68, 1)',
+        'surface-exit': 'ease-in',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Sometype+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    .conic-ring { background: conic-gradient(from 90deg, rgb(125, 91, 231) 19%, rgb(188, 63, 218) 28%, rgb(250, 36, 206) 37%, rgb(251, 73, 165) 45%, rgb(252, 109, 123) 52%, rgb(253, 132, 97) 55%, rgb(253, 154, 70) 58%, rgb(246, 135, 198) 65%, rgb(163, 160, 224) 80%, rgb(79, 185, 250) 95%, rgb(0, 145, 255) 100%); padding: 1.5px; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen w-full max-w-[400px] mx-auto bg-surface flex flex-col border-x border-outline-variant">
+
+    <!-- Tray Header -->
+    <header class="bg-surface border-b border-outline-variant px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <div class="w-8 h-8 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">timer</span>
+        </div>
+        <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface">PulseTray</span>
+      </div>
+
+      <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums text-on-surface-variant px-gutter-sm py-gutter-xs rounded-full bg-surface-container-low border border-outline-variant">v1.4</span>
+    </header>
+
+    <!-- Main Auth Content -->
+    <main class="flex-1 px-gutter-lg py-gutter-xl flex flex-col justify-between gap-gutter-xl">
+      <div class="flex flex-col gap-gutter-lg">
+
+        <!-- Intro -->
+        <section class="flex flex-col gap-gutter-sm">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface text-balance">Conectar ao ClickUp</h1>
+          <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant text-pretty">
+            Entre na sua conta para sincronizar tarefas, iniciar o cronômetro e mudar status direto da bandeja do sistema.
+          </p>
+        </section>
+
+        <!-- Primary OAuth2 Flow (Single Hero Conic Border Element) -->
+        <section aria-label="Autenticação OAuth2">
+          <div class="conic-ring rounded-md">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="w-full p-gutter-lg bg-surface-container-lowest rounded-md flex flex-col gap-gutter-md">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Login com OAuth2</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Fluxo recomendado. Abre o navegador para autorizar com segurança.</p>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-tertiary-container text-on-tertiary-container shrink-0">Padrão</span>
+              </div>
+
+              <ul class="flex flex-col gap-gutter-xs text-on-surface-variant">
+                <li class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Ler tarefas atribuídas a você</span>
+                </li>
+                <li class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Iniciar e pausar time tracking</span>
+                </li>
+                <li class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Atualizar status sem abrir o navegador</span>
+                </li>
+              </ul>
+
+              <a id="oauth-btn" href="../task-tracker/MinhasTarefasClickUp.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-full font-label text-label-lg border border-primary hover:bg-primary-container transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">login</span>
+                <span data-design-text-token="label-lg">Conectar com ClickUp</span>
+              </a>
+            </article>
+          </div>
+        </section>
+
+        <!-- Divider -->
+        <div class="flex items-center gap-gutter-md">
+          <div class="h-px flex-1 bg-outline-variant"></div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">OU USE UM TOKEN PESSOAL</span>
+          <div class="h-px flex-1 bg-outline-variant"></div>
+        </div>
+
+        <!-- Secondary API Token Flow -->
+        <section aria-label="Autenticação via API Token">
+          <form id="token-form" class="p-gutter-md bg-surface-container-low rounded-md border border-outline-variant flex flex-col gap-gutter-md">
+            <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-gutter-xs w-full">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Personal API Token</span>
+                <button id="toggle-token-visibility" type="button" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface underline decoration-secondary decoration-2 underline-offset-4">Mostrar</button>
+              </div>
+              <input id="api-token-input" type="password" placeholder="pk_94827104_X8K2M..." aria-describedby="api-token-hint" class="w-full px-gutter-md py-gutter-sm bg-surface-container-lowest text-on-surface font-mono text-mono-sm rounded border border-outline-variant placeholder:text-outline focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none">
+              <span id="api-token-hint" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Encontre em <a href="https://app.clickup.com/settings/apps" target="_blank" rel="noopener noreferrer" class="text-on-surface underline decoration-secondary decoration-2 underline-offset-4 hover:text-secondary transition-colors duration-state-change">Configurações → Apps</a> no ClickUp.</span>
+            </label>
+
+            <button id="token-submit-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm bg-surface-container-lowest text-on-surface rounded-full font-label text-label-lg border border-outline-variant hover:border-secondary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">key</span>
+              <span data-design-text-token="label-lg">Conectar com API Token</span>
+            </button>
+
+            <p id="token-feedback" data-design-text-token="body-sm" class="hidden font-body text-body-sm text-error" role="alert"></p>
+          </form>
+        </section>
+
+        <!-- Weekly Workload & Working Days -->
+        <section aria-label="Jornada semanal">
+          <div class="p-gutter-md bg-surface-container-lowest rounded-md border border-outline-variant flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Jornada semanal</h2>
+                <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Base para calcular suas metas diária e semanal.</p>
+              </div>
+              <span id="daily-avg-badge" data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container shrink-0">8,0h/dia</span>
+            </div>
+
+            <label class="flex items-center justify-between gap-gutter-md">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-on-surface">Carga horária semanal</span>
+              <div class="flex items-center gap-gutter-xs shrink-0">
+                <input id="weekly-hours-input" type="number" min="1" max="168" value="40" aria-label="Carga horária semanal em horas" class="w-20 px-gutter-sm py-gutter-xs text-center bg-surface-container-low text-on-surface font-mono text-mono-sm tabular-nums rounded border border-outline-variant focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">horas</span>
+              </div>
+            </label>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Dias trabalhados</span>
+              <div id="workdays-bar" class="grid grid-cols-7 gap-gutter-xs">
+                <button type="button" data-day="seg" aria-pressed="true" class="day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change">Seg</button>
+                <button type="button" data-day="ter" aria-pressed="true" class="day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change">Ter</button>
+                <button type="button" data-day="qua" aria-pressed="true" class="day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change">Qua</button>
+                <button type="button" data-day="qui" aria-pressed="true" class="day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change">Qui</button>
+                <button type="button" data-day="sex" aria-pressed="true" class="day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change">Sex</button>
+                <button type="button" data-day="sab" aria-pressed="false" class="day-chip py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-secondary font-label text-label-sm text-center transition-colors duration-state-change">Sáb</button>
+                <button type="button" data-day="dom" aria-pressed="false" class="day-chip py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-secondary font-label text-label-sm text-center transition-colors duration-state-change">Dom</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="pt-gutter-md border-t border-outline-variant flex items-center justify-between gap-gutter-sm">
+        <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Armazenado no cofre local</span>
+        <a href="../task-tracker/MinhasTarefasClickUp.html" data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface underline decoration-secondary decoration-2 underline-offset-4 inline-flex items-center gap-gutter-xs">
+          <span>Ver tarefas</span>
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+        </a>
+      </footer>
+    </main>
+
+  </div>
+
+  <script>
+    const tokenInput = document.getElementById('api-token-input');
+    const toggleBtn = document.getElementById('toggle-token-visibility');
+    const tokenForm = document.getElementById('token-form');
+    const feedback = document.getElementById('token-feedback');
+    const weeklyHoursInput = document.getElementById('weekly-hours-input');
+    const workdaysBar = document.getElementById('workdays-bar');
+    const dailyAvgBadge = document.getElementById('daily-avg-badge');
+
+    function updateDailyAverage() {
+      const hours = Math.max(1, Number(weeklyHoursInput.value) || 40);
+      const activeDays = workdaysBar.querySelectorAll('.day-chip[aria-pressed="true"]').length;
+      const perDay = activeDays > 0 ? (hours / activeDays) : 0;
+      dailyAvgBadge.textContent = `${perDay.toFixed(1).replace('.', ',')}h/dia`;
+    }
+
+    workdaysBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('.day-chip');
+      if (!btn) return;
+      const isPressed = btn.getAttribute('aria-pressed') === 'true';
+      const activeCount = workdaysBar.querySelectorAll('.day-chip[aria-pressed="true"]').length;
+      if (isPressed && activeCount <= 1) return;
+      const next = !isPressed;
+      btn.setAttribute('aria-pressed', next ? 'true' : 'false');
+      btn.className = next
+        ? 'day-chip py-gutter-xs rounded-full bg-primary text-on-primary border border-primary font-label text-label-sm text-center transition-colors duration-state-change'
+        : 'day-chip py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-secondary font-label text-label-sm text-center transition-colors duration-state-change';
+      updateDailyAverage();
+    });
+
+    weeklyHoursInput.addEventListener('input', updateDailyAverage);
+
+    toggleBtn.addEventListener('click', () => {
+      const isPassword = tokenInput.type === 'password';
+      tokenInput.type = isPassword ? 'text' : 'password';
+      toggleBtn.textContent = isPassword ? 'Ocultar' : 'Mostrar';
+    });
+
+    tokenForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const value = tokenInput.value.trim();
+      if (!value) {
+        feedback.textContent = 'Cole um API Token válido do ClickUp para continuar.';
+        feedback.classList.remove('hidden');
+        tokenInput.setAttribute('aria-invalid', 'true');
+        tokenInput.focus();
+        return;
+      }
+      feedback.classList.add('hidden');
+      tokenInput.removeAttribute('aria-invalid');
+      window.location.href = '../task-tracker/MinhasTarefasClickUp.html';
+    });
+
+    updateDailyAverage();
+  </script>
+
+
+</body></html>
