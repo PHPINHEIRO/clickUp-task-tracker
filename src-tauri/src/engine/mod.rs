@@ -44,6 +44,10 @@ pub struct Engine {
     secrets: Box<dyn SecretStore>,
     base_url: String,
     runtime: Mutex<Runtime>,
+    /// Token em memória por conta (nunca vai para SQLite, snapshot ou webview).
+    tokens: Mutex<HashMap<i64, String>>,
+    /// Serializa buscar+gravar o timer atual contra as ações de iniciar/parar.
+    timer_lock: tokio::sync::Mutex<()>,
     pub wake: Notify,
 }
 
@@ -58,6 +62,8 @@ impl Engine {
                 syncing: false,
                 last_error: None,
             }),
+            tokens: Mutex::new(HashMap::new()),
+            timer_lock: tokio::sync::Mutex::new(()),
             wake: Notify::new(),
         }
     }
@@ -85,7 +91,7 @@ impl Engine {
             .active_account()?
             .ok_or(AppError::NotLoggedIn)?;
         let team_id = account.active_team_id.clone().ok_or(AppError::NoTeam)?;
-        let token = self.secrets.get(account.id)?.ok_or(AppError::NotLoggedIn)?;
+        let token = self.token(account.id)?;
         Ok(Ctx {
             client: self.client(&token),
             account_id: account.id,
@@ -93,11 +99,43 @@ impl Engine {
         })
     }
 
+    fn token(&self, account_id: i64) -> Result<String, AppError> {
+        if let Some(token) = self
+            .tokens
+            .lock()
+            .expect("tokens envenenado")
+            .get(&account_id)
+        {
+            return Ok(token.clone());
+        }
+        let token = self.secrets.get(account_id)?.ok_or(AppError::NotLoggedIn)?;
+        self.tokens
+            .lock()
+            .expect("tokens envenenado")
+            .insert(account_id, token.clone());
+        Ok(token)
+    }
+
+    /// Guarda no estado o resultado de uma tarefa em segundo plano: erros que não são de
+    /// rede viram `last_error` (a rede já aparece em `online`); um sucesso limpa.
+    fn record<T>(&self, result: &Result<T, AppError>) {
+        let mut rt = self.runtime();
+        match result {
+            Ok(_) => rt.last_error = None,
+            Err(AppError::NotLoggedIn | AppError::NoTeam) => {}
+            Err(AppError::Api(ApiError::Unauthorized)) => {
+                rt.last_error = Some(t::ERR_RELOGIN.into())
+            }
+            Err(e) => rt.last_error = Some(e.to_string()),
+        }
+    }
+
     /// Atualiza o estado online conforme o resultado de uma chamada à API.
     fn track<T>(&self, result: Result<T, ApiError>) -> Result<T, AppError> {
         match &result {
             Ok(_) => self.runtime().online = true,
             Err(ApiError::Network(_)) => self.runtime().online = false,
+            Err(ApiError::Unauthorized) => self.tokens.lock().expect("tokens envenenado").clear(),
             Err(_) => {}
         }
         result.map_err(AppError::from)
@@ -126,6 +164,11 @@ impl Engine {
         let user = self.track(client.get_user().await)?;
         let teams = self.track(client.get_teams().await)?;
         self.secrets.set(user.id, token)?;
+        self.tokens
+            .lock()
+            .expect("tokens envenenado")
+            .remove(&user.id);
+        self.runtime().last_error = None;
 
         let store = self.store();
         store.upsert_account(&NewAccount::from(&user))?;
@@ -157,6 +200,10 @@ impl Engine {
 
     pub fn remove_account(&self, account_id: i64) -> Result<(), AppError> {
         self.secrets.delete(account_id)?;
+        self.tokens
+            .lock()
+            .expect("tokens envenenado")
+            .remove(&account_id);
         let store = self.store();
         store.remove_account(account_id)?;
         if store.active_account()?.is_none() {
@@ -189,9 +236,8 @@ impl Engine {
         let ctx = self.ctx()?;
         self.runtime().syncing = true;
         let result = self.refresh_inner(&ctx, full).await;
-        let mut rt = self.runtime();
-        rt.syncing = false;
-        rt.last_error = result.as_ref().err().map(ToString::to_string);
+        self.runtime().syncing = false;
+        self.record(&result);
         result
     }
 
@@ -252,6 +298,12 @@ impl Engine {
     }
 
     async fn refresh_entries(&self, ctx: &Ctx) -> Result<(), AppError> {
+        let _guard = self.timer_lock.lock().await;
+        self.refresh_entries_locked(ctx).await
+    }
+
+    /// Exige `timer_lock` já adquirido pelo chamador.
+    async fn refresh_entries_locked(&self, ctx: &Ctx) -> Result<(), AppError> {
         let now = now_ms();
         let entries = self.track(
             ctx.client
@@ -275,7 +327,14 @@ impl Engine {
 
     /// Retorna `true` se o timer atual mudou (iniciado/parado em outro lugar).
     pub async fn poll_current(&self) -> Result<bool, AppError> {
+        let result = self.poll_current_inner().await;
+        self.record(&result);
+        result
+    }
+
+    async fn poll_current_inner(&self) -> Result<bool, AppError> {
         let ctx = self.ctx()?;
+        let _guard = self.timer_lock.lock().await;
         let current = self.track(ctx.client.current_timer(&ctx.team_id).await)?;
         let new = current.as_ref().map(CurrentTimer::from);
         let store = self.store();
@@ -292,6 +351,7 @@ impl Engine {
     pub async fn start_timer(&self, task_id: &str) -> Result<(), AppError> {
         self.ensure_online()?;
         let ctx = self.ctx()?;
+        let _guard = self.timer_lock.lock().await;
         let current = self
             .store()
             .sync_state(ctx.account_id, &ctx.team_id)?
@@ -305,17 +365,18 @@ impl Engine {
             Err(e) => return self.track(Err(e)),
         }
         self.track(ctx.client.start_timer(&ctx.team_id, task_id).await)?;
-        self.refresh_entries(&ctx).await
+        self.refresh_entries_locked(&ctx).await
     }
 
     pub async fn stop_timer(&self) -> Result<(), AppError> {
         self.ensure_online()?;
         let ctx = self.ctx()?;
+        let _guard = self.timer_lock.lock().await;
         match ctx.client.stop_timer(&ctx.team_id).await {
             Ok(()) | Err(ApiError::Http { .. }) => {}
             Err(e) => return self.track(Err(e)),
         }
-        self.refresh_entries(&ctx).await
+        self.refresh_entries_locked(&ctx).await
     }
 
     pub async fn resume(&self) -> Result<(), AppError> {

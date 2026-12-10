@@ -20,3 +20,6 @@ pub const ERR_WORKDAYS: &str = "Escolha ao menos um dia útil.";
 pub fn err_unknown_status(status: &str) -> String {
     format!("O status \"{status}\" não existe na lista desta tarefa.")
 }
+
+pub const ERR_RELOGIN: &str =
+    "O ClickUp recusou o token (inválido ou revogado). Entre novamente com um novo token em Contas.";

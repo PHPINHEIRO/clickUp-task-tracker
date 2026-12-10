@@ -327,3 +327,95 @@ async fn settings_and_account_removal() {
     assert!(snap.accounts.is_empty());
     assert_eq!(e.secrets.get(42).unwrap(), None);
 }
+
+#[tokio::test]
+async fn unauthorized_in_background_sets_last_error_until_next_success() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/time_entries/current"))
+        .respond_with(ResponseTemplate::new(401))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    mount_current(&server, Value::Null, None).await;
+
+    assert!(matches!(
+        e.poll_current().await,
+        Err(AppError::Api(ApiError::Unauthorized))
+    ));
+    let snap = e.snapshot().unwrap();
+    assert_eq!(snap.last_error.as_deref(), Some(crate::i18n::ERR_RELOGIN));
+    assert!(snap.online);
+
+    e.poll_current().await.unwrap();
+    assert_eq!(e.snapshot().unwrap().last_error, None);
+}
+
+#[tokio::test]
+async fn rate_limit_in_refresh_sets_last_error() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/space"))
+        .respond_with(ResponseTemplate::new(429))
+        .mount(&server)
+        .await;
+    assert!(e.refresh(false).await.is_err());
+    assert!(e.snapshot().unwrap().last_error.is_some());
+}
+
+#[tokio::test]
+async fn token_is_read_from_keyring_once_and_dropped_on_removal() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_current(&server, Value::Null, None).await;
+    e.poll_current().await.unwrap();
+    // Sem o cache em memória, isto falharia com NotLoggedIn.
+    e.secrets.delete(42).unwrap();
+    e.poll_current().await.unwrap();
+    e.remove_account(42).unwrap();
+    assert!(e.tokens.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn slow_poll_cannot_overwrite_timer_started_meanwhile() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/time_entries"))
+        .respond_with(ok(json!({ "data": [] })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/time_entries/current"))
+        .respond_with(ok(json!({ "data": null })).set_delay(std::time::Duration::from_millis(400)))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    mount_current(
+        &server,
+        json!({ "id": "e9", "task": { "id": "a" }, "start": "9000", "duration": "-1" }),
+        None,
+    )
+    .await;
+    Mock::given(method("POST"))
+        .and(path("/team/t1/time_entries/stop"))
+        .respond_with(ResponseTemplate::new(404))
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/team/t1/time_entries/start"))
+        .respond_with(ok(json!({ "data": { "id": "e9", "task": { "id": "a" }, "start": "9000", "duration": "-1" } })))
+        .mount(&server)
+        .await;
+
+    let start = async {
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        e.start_timer("a").await
+    };
+    let (poll, started) = tokio::join!(e.poll_current(), start);
+    poll.unwrap();
+    started.unwrap();
+    assert_eq!(e.snapshot().unwrap().current_timer.unwrap().entry_id, "e9");
+}

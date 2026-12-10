@@ -69,6 +69,9 @@ export default function MainApp() {
   return (
     <div className="h-screen w-full bg-surface text-on-surface flex flex-col overflow-hidden">
       <UpdateBanner />
+      {snapshot?.activeAccount && snapshot.online && snapshot.lastError && (
+        <Banner tone="error" icon="sync_problem" message={snapshot.lastError} />
+      )}
       {error && <Banner tone="error" icon="error" message={error} onClose={() => setError(null)} />}
       {content}
     </div>

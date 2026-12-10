@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use tauri::{AppHandle, Manager, Window, WindowEvent};
 
 pub fn show_main(app: &AppHandle) {
@@ -5,6 +7,10 @@ pub fn show_main(app: &AppHandle) {
         let _ = window.show();
         let _ = window.unminimize();
         let _ = window.set_focus();
+        // Janela visível: reavalia o intervalo (60 s) e atualiza agora.
+        if let Some(engine) = app.try_state::<Arc<crate::engine::Engine>>() {
+            engine.wake.notify_one();
+        }
     }
 }
 
