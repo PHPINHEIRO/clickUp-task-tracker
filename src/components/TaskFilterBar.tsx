@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { t } from '../i18n/pt-BR';
 import type { FacetOption, StatusOption, TaskFilters } from '../lib/tasks';
 import { MaterialIcon } from './MaterialIcon';
@@ -18,9 +19,28 @@ const CHIP_OFF =
 const SELECT =
   'w-full min-w-0 px-gutter-sm py-gutter-xs bg-surface-container-low text-on-surface font-body text-body-sm rounded-sm border border-outline-variant focus:border-secondary focus:outline-none';
 
+// A roda do mouse rola a fila de status na horizontal (sem barra de rolagem).
+// Listener nativo não passivo: precisa de preventDefault para a página não rolar junto.
+function useWheelScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e: globalThis.WheelEvent) => {
+      if (el.scrollWidth <= el.clientWidth) return;
+      e.preventDefault();
+      el.scrollLeft += Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
+  return ref;
+}
+
 export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists, count }: TaskFilterBarProps) {
   const visibleStatuses = statusOptions.filter((o) => filters.showClosed || o.kind !== 'closed');
   const visibleLists = lists.filter((l) => !filters.spaceId || l.spaceId === filters.spaceId);
+  const statusRef = useWheelScroll();
   const set = (patch: Partial<TaskFilters>) => onChange({ ...filters, ...patch });
 
   return (
@@ -42,7 +62,7 @@ export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists,
         />
       </label>
 
-      <div className="flex gap-gutter-xs overflow-x-auto pb-1">
+      <div ref={statusRef} className="flex gap-gutter-xs overflow-x-auto no-scrollbar">
         <button
           type="button"
           aria-pressed={filters.statusKey === null}
