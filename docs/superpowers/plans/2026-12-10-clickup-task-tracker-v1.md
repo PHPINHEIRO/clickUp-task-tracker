@@ -6,13 +6,16 @@
 
 **Arquitetura:** o Rust (Tauri v2) faz todas as chamadas à API do ClickUp, guarda o token no cofre do SO e mantém um cache SQLite. Um `Engine` sem dependência do Tauri concentra as regras (login, sincronização, timer, status) e é testado com `wiremock`. A camada `app/` do Rust liga o Engine ao Tauri (comandos, evento `snapshot`, loops de polling, bandeja, pill, atalho). O React só lê um `Snapshot` completo (via `invoke('get_snapshot')` e evento `snapshot`) e chama comandos; os cálculos de horas/metas e a ordenação/filtros ficam em funções puras testadas com Vitest.
 
-**Stack:** Tauri 2, Rust (reqwest + rustls, tokio, rusqlite bundled, keyring 3, thiserror, wiremock), React 19, Vite 8, Tailwind 4, TypeScript, Vitest, date-fns 4 + @date-fns/tz, GitHub Actions + tauri-action.
+**Stack:** Tauri 2, Rust (reqwest + rustls, tokio, rusqlite bundled, keyring 3, thiserror, wiremock), React 19, Vite 8, Tailwind 4, TypeScript, Vitest, date-fns 4 + @date-fns/tz, GitHub Actions + tauri-action, Docker (devcontainer para desenvolvimento, Dockerfile próprio para release Linux).
 
 ## Restrições globais
 
 Valem para todas as tarefas.
 
 - Plataformas: Linux (`.AppImage`, `.deb`), Windows (`.exe` NSIS, `.msi`), macOS (`.dmg` universal).
+- **Ambiente isolado em Docker.** Rust, Node e as bibliotecas de sistema do Tauri **não** são instalados no host. Todo comando de `npm`, `cargo`, `npx tauri` etc. deste plano roda **dentro do devcontainer** (`.devcontainer/`). Quem executa o plano fora do container usa `devcontainer exec --workspace-folder . <comando>` (CLI dos devcontainers) ou um terminal aberto no container.
+- **Duas imagens, dois propósitos.** `.devcontainer/Dockerfile` (desenvolvimento): toolchain completa + tudo o que os testes e a verificação manual usam (Xvfb, DBus, Secret Service, `secret-tool`, clippy, rustfmt). `Dockerfile.release` (build de release Linux): só o necessário para compilar e empacotar, sem ferramentas de teste. As `dev-dependencies` do Cargo (wiremock etc.) não entram no `tauri build` por natureza.
+- A imagem de release só gera os pacotes Linux. Windows (`.exe`, `.msi`) e macOS (`.dmg`) não compilam em container Linux e continuam em runners nativos do GitHub Actions (Tarefa 14).
 - Idioma da UI: pt-BR. Strings do frontend em `src/i18n/pt-BR.ts`; strings visíveis geradas pelo Rust (bandeja, erros de validação) em `src-tauri/src/i18n.rs`. As mensagens de `AppError` ficam nos atributos `#[error]` de `src-tauri/src/error.rs`, também em pt-BR.
 - Autenticação v1: só Personal API Token (`pk_...`). Botão OAuth aparece desabilitado com "Em breve".
 - O token nunca vai para o SQLite nem para o webview depois do login; fica no cofre do SO (serviço `clickup-task-tracker`, usuário = id do usuário ClickUp).
@@ -61,6 +64,9 @@ src/
   views/{LoginView,TeamPickerView,AccountsView,TasksView,SettingsView}.tsx
   windows/{MainApp,PillApp}.tsx
 .github/workflows/{ci,release}.yml
+.devcontainer/{Dockerfile,devcontainer.json}   # ambiente de desenvolvimento
+Dockerfile.release, .dockerignore               # build de release Linux
+scripts/release-linux.sh                        # chama o Dockerfile.release e extrai os pacotes
 ```
 
 Removidos ao longo do plano: `metadata.json`, `src/App.tsx`, `src/types.ts`, `src/data/initialState.ts`, `src/components/LoginTrayView.tsx`, `src/components/TaskTrackerTrayView.tsx`.
@@ -69,7 +75,7 @@ Removidos ao longo do plano: `metadata.json`, `src/App.tsx`, `src/types.ts`, `sr
 
 | # | Tarefa | Depende de |
 |---|---|---|
-| 0 | Ambiente (manual) | — |
+| 0 | Ambiente: devcontainer e Dockerfile de release | — |
 | 1 | Limpeza do protótipo, fontes locais, Vitest, `lib/timer.ts` | 0 |
 | 2 | Scaffold do Tauri v2 | 1 |
 | 3 | `lib/periods.ts` (horas e metas) | 1 |
@@ -87,27 +93,224 @@ Removidos ao longo do plano: `metadata.json`, `src/App.tsx`, `src/types.ts`, `sr
 
 ---
 
-### Tarefa 0: Ambiente (manual, feita pelo usuário)
+### Tarefa 0: Ambiente em Docker (devcontainer + Dockerfile de release)
 
-Rust não está instalado nesta máquina (`cargo: command not found`).
+**Arquivos:**
+- Criar: `.devcontainer/Dockerfile`, `.devcontainer/devcontainer.json`, `Dockerfile.release`, `.dockerignore`, `scripts/release-linux.sh`
+- Modificar: `.gitignore`
 
-- [ ] **Passo 1: dependências de sistema (Ubuntu/Pop!_OS)**
+**Interfaces:**
+- Produz: um container de desenvolvimento com Node 24, Rust estável e as bibliotecas do Tauri; uma imagem de release que só compila e empacota o Linux. Nada é instalado no host além do Docker (e do VS Code com a extensão Dev Containers, ou a CLI `@devcontainers/cli`).
+- Base das duas imagens: Ubuntu 22.04. É a mesma base dos runners `ubuntu-22.04` do CI e usa a glibc mais antiga suportada, o que deixa o `.AppImage` rodar em mais distros.
 
-```bash
-sudo apt update
-sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-  libssl-dev libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config
+- [ ] **Passo 1: `.devcontainer/Dockerfile` (desenvolvimento)**
+
+```dockerfile
+FROM ubuntu:22.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NODE_MAJOR=24
+ARG RUST_VERSION=stable
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+# Bibliotecas do Tauri + ferramentas de teste/verificação manual:
+# xvfb (janela sem monitor), dbus-x11 + gnome-keyring + libsecret-tools (cofre de senhas e `secret-tool`).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl wget file git sudo build-essential pkg-config patchelf \
+      libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+      librsvg2-dev libdbus-1-dev \
+      xvfb dbus-x11 gnome-keyring libsecret-tools libgl1-mesa-dri fonts-noto-core \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Rust em /usr/local para qualquer usuário usar; o usuário `dev` escreve em CARGO_HOME.
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:$PATH
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --profile minimal --default-toolchain "${RUST_VERSION}" -c clippy -c rustfmt \
+    && chmod -R a+rwX "${RUSTUP_HOME}" "${CARGO_HOME}"
+
+RUN groupadd --gid "${USER_GID}" dev \
+    && useradd --uid "${USER_UID}" --gid "${USER_GID}" -m -s /bin/bash dev \
+    && echo "dev ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/dev
+
+USER dev
+WORKDIR /workspace
 ```
 
-- [ ] **Passo 2: Rust**
+- [ ] **Passo 2: `.devcontainer/devcontainer.json`**
 
-```bash
-curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-source "$HOME/.cargo/env"
-cargo --version
+O app é uma janela GTK. Para vê-la no seu desktop, o container usa o X11 do host (no Wayland, o XWayland), o barramento DBus da sessão (bandeja e cofre de senhas reais) e `/dev/dri` (renderização). Os caches do Cargo, o `target/` e o `node_modules/` ficam em volumes nomeados: o build fica rápido e o host não recebe lixo.
+
+```jsonc
+{
+  "name": "clickup-task-tracker",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "workspaceFolder": "/workspace",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
+  "remoteUser": "dev",
+  "updateRemoteUserUID": true,
+  "initializeCommand": "xhost +SI:localuser:$USER || true",
+  "runArgs": ["--device=/dev/dri"],
+  "containerEnv": {
+    "DISPLAY": "${localEnv:DISPLAY}",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+    "WEBKIT_DISABLE_DMABUF_RENDERER": "1"
+  },
+  "mounts": [
+    "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind",
+    "source=${localEnv:XDG_RUNTIME_DIR}/bus,target=/run/user/1000/bus,type=bind",
+    "source=clickup-tt-cargo,target=/usr/local/cargo/registry,type=volume",
+    "source=clickup-tt-target,target=/workspace/src-tauri/target,type=volume",
+    "source=clickup-tt-node-modules,target=/workspace/node_modules,type=volume"
+  ],
+  "postCreateCommand": "sudo chown -R dev:dev /workspace/node_modules /workspace/src-tauri/target /usr/local/cargo/registry",
+  "customizations": {
+    "vscode": {
+      "extensions": ["rust-lang.rust-analyzer", "tauri-apps.tauri-vscode", "bradlc.vscode-tailwindcss", "vitest.explorer"]
+    }
+  }
+}
 ```
 
-Esperado: `cargo 1.x.y`.
+Observações:
+- `/run/user/1000/bus` assume UID 1000 no host (confira com `id -u`; se for outro, troque os dois lugares).
+- `updateRemoteUserUID` alinha o UID do `dev` ao seu, então os arquivos do projeto não ficam com dono errado.
+- Se a janela abrir em branco ou o WebKit cair por causa do sandbox (bubblewrap) dentro do container, adicione `"WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS": "1"` em `containerEnv`. Só para desenvolvimento.
+
+- [ ] **Passo 3: `.dockerignore`**
+
+```
+.git
+node_modules
+dist
+src-tauri/target
+src-tauri/gen
+docs
+design
+*.log
+.env*
+```
+
+- [ ] **Passo 4: `Dockerfile.release` (só o necessário para compilar e empacotar o Linux)**
+
+Sem Xvfb, DBus, Secret Service, `git`, clippy ou rustfmt. O `cargo`/`tauri build` não compila `dev-dependencies`. O `vitest` é uma `devDependency` do npm, instalada junto com o Vite (que o build precisa) mas nunca executada. A chave de assinatura entra como *secret* do BuildKit: não fica em camada da imagem nem em `ENV`.
+
+```dockerfile
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:22.04 AS build
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NODE_MAJOR=24
+ARG RUST_VERSION=stable
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl file build-essential pkg-config patchelf \
+      libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
+      librsvg2-dev libdbus-1-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:$PATH \
+    APPIMAGE_EXTRACT_AND_RUN=1 \
+    NO_STRIP=true
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --profile minimal --default-toolchain "${RUST_VERSION}"
+
+WORKDIR /app
+
+# Dependências do npm primeiro, para aproveitar o cache de camadas.
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+
+COPY . .
+
+RUN --mount=type=secret,id=tauri_key \
+    --mount=type=secret,id=tauri_pass \
+    --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/src-tauri/target \
+    export TAURI_SIGNING_PRIVATE_KEY="$(cat /run/secrets/tauri_key)" \
+    && export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat /run/secrets/tauri_pass)" \
+    && npx tauri build --bundles appimage,deb \
+    && mkdir -p /out \
+    && cp -r src-tauri/target/release/bundle/. /out/
+
+# Estágio final só com os pacotes: `--output` extrai isto para uma pasta do host.
+FROM scratch AS artifacts
+COPY --from=build /out/ /
+```
+
+- [ ] **Passo 5: `scripts/release-linux.sh`**
+
+Gera `.AppImage`, `.deb` e as `.sig` na pasta `src-tauri/target/release/bundle/`, o mesmo lugar onde o `tauri build` os deixaria, para o `tauri-action` encontrá-los (Tarefa 14). Ignora argumentos extras (o `tauri-action` passa `build ...`).
+
+```bash
+#!/usr/bin/env bash
+# Build de release Linux dentro do Docker. Requer as variáveis de assinatura do updater.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+: "${TAURI_SIGNING_PRIVATE_KEY:?defina TAURI_SIGNING_PRIVATE_KEY (conteúdo da chave)}"
+: "${TAURI_SIGNING_PRIVATE_KEY_PASSWORD:?defina TAURI_SIGNING_PRIVATE_KEY_PASSWORD}"
+export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+
+DOCKER_BUILDKIT=1 docker build \
+  -f Dockerfile.release \
+  --target artifacts \
+  --secret id=tauri_key,env=TAURI_SIGNING_PRIVATE_KEY \
+  --secret id=tauri_pass,env=TAURI_SIGNING_PRIVATE_KEY_PASSWORD \
+  --output type=local,dest=src-tauri/target/release/bundle \
+  .
+```
+
+Run: `chmod +x scripts/release-linux.sh`
+
+- [ ] **Passo 6: conferir o `.gitignore`** — nada novo a ignorar; `src-tauri/target/` já cobre a saída do release.
+
+Run: `grep -n "src-tauri/target" .gitignore`
+Esperado: uma linha `src-tauri/target/`.
+
+- [ ] **Passo 7: subir o container (manual, feita pelo usuário)**
+
+No VS Code: **Dev Containers: Reopen in Container**. Ou, pela CLI:
+
+```bash
+npm i -g @devcontainers/cli   # só se for usar a CLI; é a única coisa global que o plano pede no host
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . bash
+```
+
+(Se preferir não instalar nada de Node no host, use o VS Code.)
+
+- [ ] **Passo 8: verificar o ambiente (dentro do container)**
+
+```bash
+cargo --version && rustc --version && node --version && npm --version
+pkg-config --modversion webkit2gtk-4.1
+xvfb-run -a true && echo xvfb-ok
+echo "DISPLAY=$DISPLAY"; ls /run/user/1000/bus
+```
+
+Esperado: `cargo 1.x`, `node v24.x`, uma versão do `webkit2gtk-4.1` (2.x), `xvfb-ok`, `DISPLAY` preenchido e o socket do DBus listado. No host, `cargo --version` continua dando `command not found`.
+
+- [ ] **Passo 9: commit**
+
+```bash
+git add .devcontainer Dockerfile.release .dockerignore scripts/release-linux.sh
+git commit -m "chore: ambiente isolado com devcontainer e Dockerfile de release"
+```
+
+O `Dockerfile.release` só é exercitado de ponta a ponta na Tarefa 14, quando o app e o `package-lock.json` já existem.
 
 ---
 
@@ -3567,7 +3770,7 @@ Esperado: todos PASS (clickup, domain, store, engine).
 
 - [ ] **Passo 8: conferir o cofre real (manual, Linux)**
 
-Os testes usam `MemorySecretStore`; o `KeyringStore` real é verificado de ponta a ponta na Tarefa 10 (login real e reabrir o app sem pedir token). Se o login falhar com "erro no cofre de senhas", confira se o GNOME Keyring/KWallet está rodando (`secret-tool search service clickup-task-tracker`).
+Os testes usam `MemorySecretStore`; o `KeyringStore` real é verificado de ponta a ponta na Tarefa 10 (login real e reabrir o app sem pedir token). Dentro do devcontainer o app fala com o Secret Service **do host** pelo socket do DBus montado (o `KeyringStore` real grava no seu cofre). Se o login falhar com "erro no cofre de senhas", confira no container se `secret-tool search service clickup-task-tracker` responde sem erro de conexão; se não responder, o socket `/run/user/1000/bus` não foi montado (ver Tarefa 0, Passo 2).
 
 - [ ] **Passo 9: commit**
 
@@ -6148,12 +6351,12 @@ git commit -m "feat: pill flutuante sempre no topo com o timer atual"
 ### Tarefa 14: CI, release, auto-update e README
 
 **Arquivos:**
-- Criar: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `src/components/UpdateBanner.tsx`
+- Criar: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `src/components/UpdateBanner.tsx` (os Dockerfiles e `scripts/release-linux.sh` já vêm da Tarefa 0)
 - Modificar: `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json`, `src/windows/MainApp.tsx`, `package.json`, `README.md`, `docs/SPEC.md`
 
 **Interfaces:**
 - Consome: todo o app.
-- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`); release em tags `v*` com `.AppImage`, `.deb`, `.exe`, `.msi`, `.dmg` universal e `latest.json` assinado; banner "Versão X disponível" no app.
+- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`), rodando na imagem do devcontainer; release em tags `v*` com `.AppImage` e `.deb` gerados pelo `Dockerfile.release`, `.exe`/`.msi`/`.dmg` universal em runners nativos, e `latest.json` assinado; banner "Versão X disponível" no app.
 
 - [ ] **Passo 1: chave do updater (manual, feita pelo usuário)**
 
@@ -6161,6 +6364,8 @@ git commit -m "feat: pill flutuante sempre no topo com o timer atual"
 npx tauri signer generate -w ~/.tauri/clickup-task-tracker.key
 cat ~/.tauri/clickup-task-tracker.key.pub
 ```
+
+Roda no devcontainer; para o `.key` ficar no host (e fora do repositório), monte `~/.tauri` no container (acrescente `"source=${localEnv:HOME}/.tauri,target=/home/dev/.tauri,type=bind"` em `mounts` do `devcontainer.json`) ou gere dentro do container e copie o arquivo com `docker cp`.
 
 Guarde a senha escolhida. No GitHub do repositório → Settings → Secrets and variables → Actions, crie:
 - `TAURI_SIGNING_PRIVATE_KEY` = conteúdo de `~/.tauri/clickup-task-tracker.key`
@@ -6251,6 +6456,8 @@ export function UpdateBanner() {
 
 - [ ] **Passo 8: `.github/workflows/ci.yml`**
 
+O CI roda dentro da mesma imagem do devcontainer, então o que passa no seu ambiente é o que passa no CI. O repositório entra por bind mount (`-v "$PWD:/workspace"`), com `target/` e `node_modules/` no container.
+
 ```yaml
 name: CI
 
@@ -6260,41 +6467,39 @@ on:
   pull_request:
 
 jobs:
-  frontend:
+  test:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Imagem de desenvolvimento
+        uses: docker/build-push-action@v6
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-
-  rust:
-    runs-on: ubuntu-22.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Dependências do Tauri
+          context: .
+          file: .devcontainer/Dockerfile
+          load: true
+          tags: clickup-tt-dev:ci
+          build-args: |
+            USER_UID=1001
+            USER_GID=1001
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Frontend e Rust
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
-            patchelf libssl-dev libxdo-dev libdbus-1-dev pkg-config
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - run: npm ci
-      - run: npm run build # o generate_context! exige ../dist
-      - run: cargo test --manifest-path src-tauri/Cargo.toml
+          docker run --rm -v "$PWD:/workspace" -w /workspace clickup-tt-dev:ci bash -euxc '
+            npm ci
+            npm run lint
+            npm test
+            npm run build   # o generate_context! exige ../dist
+            cargo test --manifest-path src-tauri/Cargo.toml
+          '
 ```
 
+(`USER_UID=1001` é o UID do usuário `runner` do GitHub, para o container conseguir escrever no checkout.)
+
 - [ ] **Passo 9: `.github/workflows/release.yml`**
+
+Linux builda no `Dockerfile.release` (via `scripts/release-linux.sh`, passado ao `tauri-action` em `tauriScript`; ele deixa os pacotes em `src-tauri/target/release/bundle/`, de onde o `tauri-action` os envia e monta o `latest.json`). Windows e macOS seguem em runners nativos, porque não dá para compilá-los em container Linux. Nos runners nativos não há container, então a toolchain vem das actions oficiais; é só o build de release, sem dependências de teste.
 
 ```yaml
 name: Release
@@ -6314,36 +6519,38 @@ jobs:
         include:
           - platform: macos-latest
             args: --target universal-apple-darwin
+            script: npm run tauri
           - platform: ubuntu-22.04
             args: ''
+            script: bash scripts/release-linux.sh
           - platform: windows-latest
             args: ''
+            script: npm run tauri
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
-      - name: Dependências do Tauri (Linux)
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
-            patchelf libssl-dev libxdo-dev libdbus-1-dev pkg-config
       - uses: actions/setup-node@v4
+        if: matrix.platform != 'ubuntu-22.04'
         with:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
+        if: matrix.platform != 'ubuntu-22.04'
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
+        if: matrix.platform != 'ubuntu-22.04'
         with:
           workspaces: src-tauri
       - run: npm ci
+        if: matrix.platform != 'ubuntu-22.04'
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
+          tauriScript: ${{ matrix.script }}
           tagName: ${{ github.ref_name }}
           releaseName: clickUp-task-tracker ${{ github.ref_name }}
           releaseBody: Veja o README para instalar em cada sistema.
@@ -6351,6 +6558,8 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 ```
+
+Ponto a validar na primeira tag: o `tauri-action` precisa achar os artefatos Linux em `src-tauri/target/release/bundle/`. Se ele reclamar de `tauriScript`, a alternativa é tirar o Linux da matriz e subir os pacotes com `gh release upload` num job à parte (e anexar a entrada Linux ao `latest.json` manualmente).
 
 - [ ] **Passo 10: `README.md` final**
 
@@ -6399,21 +6608,38 @@ O app só lê suas tarefas, muda o status, inicia/para o timer e lê suas horas.
 
 ## Desenvolvimento
 
-Pré-requisitos: Node 24+, Rust estável e as [dependências do Tauri](https://v2.tauri.app/start/prerequisites/) do seu sistema.
+Nada de Rust ou Node no seu computador: o ambiente inteiro vive no devcontainer (`.devcontainer/`). Você só precisa de Docker e do VS Code com a extensão **Dev Containers** (ou a CLI `@devcontainers/cli`).
+
+1. Abra a pasta no VS Code e rode **Dev Containers: Reopen in Container** (a primeira vez demora, pois compila a imagem).
+2. No terminal do container:
 
 ```bash
 npm install
-npm run tauri dev     # app em modo dev
+npm run tauri dev     # app em modo dev (a janela abre no seu desktop via X11)
 npm test              # Vitest
 npm run lint          # tsc --noEmit
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
+Para a janela aparecer, o container usa o X11 do host (`xhost` é liberado automaticamente) e o DBus da sessão, que dá ao app a bandeja e o cofre de senhas reais.
+
+### Build de release local (Linux)
+
+O build de release usa outra imagem (`Dockerfile.release`), enxuta e sem ferramentas de teste. A chave do updater entra como secret do BuildKit; não fica na imagem.
+
+```bash
+TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/clickup-task-tracker.key)" \
+TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<sua senha>' \
+./scripts/release-linux.sh
+```
+
+Os pacotes (`.AppImage`, `.deb` e `.sig`) saem em `src-tauri/target/release/bundle/`. Windows e macOS só são gerados no GitHub Actions.
+
 ## Publicar uma versão
 
 1. Atualize `version` no `package.json` e no `src-tauri/Cargo.toml`.
 2. `git tag v0.2.0 && git push origin v0.2.0`.
-3. O workflow **Release** gera os instaladores e o `latest.json` do auto-update.
+3. O workflow **Release** gera os instaladores e o `latest.json` do auto-update (Linux via Docker, Windows e macOS em runners nativos).
 
 O auto-update consulta `releases/latest/download/latest.json`. Enquanto o repositório for privado, esse arquivo não é acessível sem login e o app não encontra atualizações. Para ativar, torne as releases públicas (repo público ou um repositório público só de releases, trocando o endpoint em `src-tauri/tauri.conf.json`).
 ````
@@ -6426,11 +6652,17 @@ Status: especificação acordada em 2026-12-09. Plano de implementação: [docs/
 
 - [ ] **Passo 12: verificar localmente**
 
+No devcontainer:
+
 Run: `npm run lint && npm test && cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: tudo PASS.
 
-Run: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/clickup-task-tracker.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<sua senha>' npm run tauri build`
-Esperado: em `src-tauri/target/release/bundle/` existem `appimage/*.AppImage`, `appimage/*.AppImage.sig`, `deb/*.deb`. Instale o `.deb` (`sudo apt install ./src-tauri/target/release/bundle/deb/*.deb`), abra pelo menu do sistema e confira que o autostart foi criado: `ls ~/.config/autostart/` mostra um `.desktop` do app.
+No host (só precisa de Docker), build de release pela imagem enxuta:
+
+Run: `TAURI_SIGNING_PRIVATE_KEY="$(cat ~/.tauri/clickup-task-tracker.key)" TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<sua senha>' ./scripts/release-linux.sh`
+Esperado: em `src-tauri/target/release/bundle/` existem `appimage/*.AppImage`, `appimage/*.AppImage.sig`, `deb/*.deb`. Confira que a imagem de release não tem as ferramentas de teste: `docker run --rm --entrypoint sh $(docker build -q -f Dockerfile.release --target build .) -c 'command -v xvfb-run || echo sem-xvfb'` imprime `sem-xvfb` (o build usa o cache e é rápido).
+
+Instale o `.deb` **no host** (é o app pronto, não o ambiente de dev): `sudo apt install ./src-tauri/target/release/bundle/deb/*.deb`, abra pelo menu do sistema e confira que o autostart foi criado: `ls ~/.config/autostart/` mostra um `.desktop` do app.
 
 - [ ] **Passo 13: commit e primeira release**
 
@@ -6440,7 +6672,7 @@ git commit -m "ci: CI, release multiplataforma e auto-update"
 git push origin main
 ```
 
-Esperado: workflow **CI** verde no GitHub. Depois:
+Esperado: workflow **CI** verde no GitHub (job `test`, rodando na imagem do devcontainer). Depois:
 
 ```bash
 git tag v0.1.0
