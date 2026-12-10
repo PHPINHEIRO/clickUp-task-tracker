@@ -5,3 +5,5 @@ dist/
 src-tauri/target/
 *.log
 .DS_Store
+.superpowers/
+src-tauri/gen/schemas/

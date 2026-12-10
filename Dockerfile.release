@@ -1,0 +1,46 @@
+# syntax=docker/dockerfile:1.7
+FROM ubuntu:22.04 AS build
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NODE_MAJOR=24
+ARG RUST_VERSION=stable
+
+COPY scripts/tauri-apt-deps.txt /tmp/tauri-apt-deps.txt
+RUN apt-get update \
+    && xargs -a /tmp/tauri-apt-deps.txt apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends ca-certificates curl file \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:$PATH \
+    APPIMAGE_EXTRACT_AND_RUN=1 \
+    NO_STRIP=true
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --profile minimal --default-toolchain "${RUST_VERSION}"
+
+WORKDIR /app
+
+# Dependências do npm primeiro, para aproveitar o cache de camadas.
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
+
+COPY . .
+
+RUN --mount=type=secret,id=tauri_key \
+    --mount=type=secret,id=tauri_pass \
+    --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/src-tauri/target \
+    export TAURI_SIGNING_PRIVATE_KEY="$(cat /run/secrets/tauri_key)" \
+    && export TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(cat /run/secrets/tauri_pass)" \
+    && npx tauri build --bundles appimage,deb \
+    && mkdir -p /out \
+    && cp -r src-tauri/target/release/bundle/. /out/
+
+# Estágio final só com os pacotes: `--output` extrai isto para uma pasta do host.
+FROM scratch AS artifacts
+COPY --from=build /out/ /

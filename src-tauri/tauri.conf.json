@@ -1,0 +1,75 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "clickUp-task-tracker",
+  "version": "../package.json",
+  "identifier": "com.phpinheiro.clickup-task-tracker",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "macOSPrivateApi": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "clickUp-task-tracker",
+        "width": 400,
+        "height": 760,
+        "minWidth": 360,
+        "minHeight": 520,
+        "visible": false,
+        "center": true
+      },
+      {
+        "label": "pill",
+        "title": "Timer",
+        "url": "index.html",
+        "width": 162,
+        "height": 42,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost ws://localhost:1420"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "createUpdaterArtifacts": true,
+    "targets": [
+      "appimage",
+      "deb",
+      "nsis",
+      "msi",
+      "dmg",
+      "app"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJDNTFGMDIyMTNBRTA5QjAKUldTd0NhNFRJdkJSdkErRnRjZDcyck5ya2RpZCs0TmR3LzJ5QTRHbmFGWGJPekdCVDlIMVhhV3cK%",
+      "endpoints": [
+        "https://github.com/PHPINHEIRO/clickUp-task-tracker/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
