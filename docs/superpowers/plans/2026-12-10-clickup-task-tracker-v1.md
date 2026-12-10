@@ -6357,7 +6357,7 @@ git commit -m "feat: pill flutuante sempre no topo com o timer atual"
 
 **Interfaces:**
 - Consome: todo o app.
-- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`), rodando na imagem do devcontainer; release em tags `v*` com `.AppImage` e `.deb` gerados pelo `Dockerfile.release`, `.exe`/`.msi`/`.dmg` universal em runners nativos, e `latest.json` assinado; banner "Versão X disponível" no app.
+- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`) em runners nativos; release em tags `v*` com `.AppImage` e `.deb` gerados pelo `Dockerfile.release`, `.exe`/`.msi`/`.dmg` universal em runners nativos, e `latest.json` assinado; banner "Versão X disponível" no app.
 
 - [ ] **Passo 1: chave do updater (manual, feita pelo usuário)**
 
@@ -6457,7 +6457,7 @@ export function UpdateBanner() {
 
 - [ ] **Passo 8: `.github/workflows/ci.yml`**
 
-O CI roda dentro da mesma imagem do devcontainer, então o que passa no seu ambiente é o que passa no CI. O repositório entra por bind mount (`-v "$PWD:/workspace"`), com `target/` e `node_modules/` no container.
+O CI **não** usa as imagens Docker do projeto. Roda direto no runner `ubuntu-22.04` (mesma base das imagens), com as actions oficiais e dois jobs em paralelo, para o frontend falhar rápido sem esperar a compilação do Rust. A lista de pacotes do `apt` repete a do `.devcontainer/Dockerfile`; se mudar uma, mude a outra.
 
 ```yaml
 name: CI
@@ -6467,36 +6467,44 @@ on:
     branches: ['**']
   pull_request:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  frontend:
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - name: Imagem de desenvolvimento
-        uses: docker/build-push-action@v6
+      - uses: actions/setup-node@v4
         with:
-          context: .
-          file: .devcontainer/Dockerfile
-          load: true
-          tags: clickup-tt-dev:ci
-          build-args: |
-            USER_UID=1001
-            USER_GID=1001
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Frontend e Rust
-        run: |
-          docker run --rm -v "$PWD:/workspace" -w /workspace clickup-tt-dev:ci bash -euxc '
-            npm ci
-            npm run lint
-            npm test
-            npm run build   # o generate_context! exige ../dist
-            cargo test --manifest-path src-tauri/Cargo.toml
-          '
-```
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
 
-(`USER_UID=1001` é o UID do usuário `runner` do GitHub, para o container conseguir escrever no checkout.)
+  rust:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependências do Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci --omit=dev
+      - run: npm run build # o generate_context! exige ../dist
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+```
 
 - [ ] **Passo 9: `.github/workflows/release.yml`**
 
@@ -6673,7 +6681,7 @@ git commit -m "ci: CI, release multiplataforma e auto-update"
 git push origin main
 ```
 
-Esperado: workflow **CI** verde no GitHub (job `test`, rodando na imagem do devcontainer). Depois:
+Esperado: workflow **CI** verde no GitHub (jobs `frontend` e `rust`). Depois:
 
 ```bash
 git tag v0.1.0
