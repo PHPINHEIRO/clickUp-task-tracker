@@ -1,6 +1,5 @@
 import { t } from '../i18n/pt-BR';
 import { formatTime } from '../lib/timer';
-import { MaterialIcon } from './MaterialIcon';
 
 interface FloatingPillProps {
   seconds: number;
@@ -37,9 +36,9 @@ export function FloatingPill({ seconds, taskTitle, disabled, onPause, onOpenMain
           disabled={disabled}
           aria-label={t.pill.pause}
           title={t.pill.pause}
-          className="inline-flex items-center justify-center w-5 h-5 p-0 leading-none rounded-md bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] hover:border-[#B91C1C] transition-colors duration-150 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center w-6 h-6 p-0 rounded-full bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] hover:border-[#B91C1C] transition-colors duration-150 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <MaterialIcon name="stop" className="text-[12px] leading-none block" filled />
+          <span className="block w-2.5 h-2.5 rounded-[3px] bg-white" aria-hidden="true" />
         </button>
       </div>
     </div>
