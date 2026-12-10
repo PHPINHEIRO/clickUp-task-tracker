@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Banner } from '../components/Banner';
+import { UpdateBanner } from '../components/UpdateBanner';
 import { useSnapshot } from '../hooks/useSnapshot';
 import { t } from '../i18n/pt-BR';
 import { api } from '../lib/api';
@@ -67,6 +68,7 @@ export default function MainApp() {
 
   return (
     <div className="h-screen w-full bg-surface text-on-surface flex flex-col overflow-hidden">
+      <UpdateBanner />
       {error && <Banner tone="error" icon="error" message={error} onClose={() => setError(null)} />}
       {content}
     </div>

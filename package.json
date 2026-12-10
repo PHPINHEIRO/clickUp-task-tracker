@@ -21,6 +21,8 @@
     "@tauri-apps/cli": "^2.13.0",
     "@tauri-apps/plugin-autostart": "^2.7.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "@vitejs/plugin-react": "^6.1.1",
     "date-fns": "^4.4.0",
     "material-symbols": "^0.50.0",

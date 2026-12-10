@@ -2,7 +2,7 @@
 
 App de system tray (Tauri v2) conectado ao ClickUp para acompanhar as tarefas atribuídas ao usuário, controlar o timer e ver horas do dia/semana/mês.
 
-Status: especificação acordada em 2026-12-09. Plano de implementação ainda não iniciado.
+Status: especificação acordada em 2026-12-09. Plano de implementação: [docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md](superpowers/plans/2026-12-10-clickup-task-tracker-v1.md).
 
 ## 1. Produto e distribuição
 
