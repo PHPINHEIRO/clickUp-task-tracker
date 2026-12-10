@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { t } from '../i18n/pt-BR';
 import type { FacetOption, StatusOption, TaskFilters } from '../lib/tasks';
 import { MaterialIcon } from './MaterialIcon';
+import { Select } from './Select';
 
 interface TaskFilterBarProps {
   filters: TaskFilters;
@@ -16,8 +17,6 @@ const CHIP_ON =
   'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary text-on-primary border border-primary transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0';
 const CHIP_OFF =
   'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container-low text-on-surface-variant border border-outline-variant hover:border-secondary hover:text-on-surface transition-colors duration-150 cursor-pointer whitespace-nowrap shrink-0';
-const SELECT =
-  'w-full min-w-0 px-gutter-sm py-gutter-xs bg-surface-container-low text-on-surface font-body text-body-sm rounded-sm border border-outline-variant focus:border-secondary focus:outline-none';
 
 // A roda do mouse rola a fila de status na horizontal (sem barra de rolagem).
 // Listener nativo não passivo: precisa de preventDefault para a página não rolar junto.
@@ -90,32 +89,18 @@ export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists,
       </div>
 
       <div className="grid grid-cols-2 gap-gutter-xs">
-        <select
-          aria-label={t.tasks.allSpaces}
+        <Select
+          ariaLabel={t.tasks.allSpaces}
           value={filters.spaceId ?? ''}
-          onChange={(e) => set({ spaceId: e.target.value || null, listId: null })}
-          className={SELECT}
-        >
-          <option value="">{t.tasks.allSpaces}</option>
-          {spaces.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t.tasks.allLists}
+          options={[{ value: '', label: t.tasks.allSpaces }, ...spaces.map((sp) => ({ value: sp.id, label: sp.name }))]}
+          onChange={(v) => set({ spaceId: v || null, listId: null })}
+        />
+        <Select
+          ariaLabel={t.tasks.allLists}
           value={filters.listId ?? ''}
-          onChange={(e) => set({ listId: e.target.value || null })}
-          className={SELECT}
-        >
-          <option value="">{t.tasks.allLists}</option>
-          {visibleLists.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+          options={[{ value: '', label: t.tasks.allLists }, ...visibleLists.map((l) => ({ value: l.id, label: l.name }))]}
+          onChange={(v) => set({ listId: v || null })}
+        />
       </div>
 
       <label className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant cursor-pointer self-start">

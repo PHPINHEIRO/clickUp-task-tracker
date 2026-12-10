@@ -151,13 +151,8 @@
   }
 }
 
-/* Dropdown nativo (select) segue o tema escuro em vez de abrir branco. */
 html.dark {
   color-scheme: dark;
-}
-select option {
-  background-color: var(--color-surface-container-low);
-  color: var(--color-on-surface);
 }
 
 /* Rolagem sem barra: continua rolando com a roda do mouse. */

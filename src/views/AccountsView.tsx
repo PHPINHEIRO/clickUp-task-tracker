@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AppHeader } from '../components/AppHeader';
 import { IconButton } from '../components/IconButton';
 import { MaterialIcon } from '../components/MaterialIcon';
+import { Select } from '../components/Select';
 import { t } from '../i18n/pt-BR';
 import { api } from '../lib/api';
 import type { Runner, Snapshot } from '../lib/types';
@@ -24,19 +25,15 @@ export function AccountsView({ snapshot, run, onBack, onAddAccount }: AccountsVi
       </AppHeader>
       <main className="flex-1 overflow-y-auto px-gutter-lg py-gutter-md flex flex-col gap-gutter-md">
         {active && snapshot.teams.length > 1 && (
-          <label className="flex flex-col gap-gutter-xs">
+          <div className="flex flex-col gap-gutter-xs">
             <span className="font-label text-label-sm text-on-surface-variant">{t.accounts.workspace}</span>
-            <select
+            <Select
+              size="md"
+              ariaLabel={t.accounts.workspace}
               value={active.activeTeamId ?? ''}
-              onChange={(e) => run(() => api.selectTeam(e.target.value))}
-              className="w-full px-gutter-sm py-gutter-sm bg-surface-container-low text-on-surface font-body text-body-md rounded-sm border border-outline-variant focus:border-secondary focus:outline-none"
-            >
-              {snapshot.teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
+              options={snapshot.teams.map((team) => ({ value: team.id, label: team.name }))}
+              onChange={(v) => run(() => api.selectTeam(v))}
+            />
           </label>
         )}
 
