@@ -5960,7 +5960,7 @@ git commit -m "feat(rust): bandeja, atalho global, instância única e autostart
 - Consome: `api.updateSettings`, `api.setShortcut` (Tarefa 11), `@tauri-apps/plugin-autostart` (`isEnabled`, `enable`, `disable`), `Toggle`, `formatGoalHours`.
 - Produz: `SettingsView({ snapshot, run, onBack })`.
 
-- [ ] **Passo 1: `src/views/SettingsView.tsx`**
+- [x] **Passo 1: `src/views/SettingsView.tsx`**
 
 ```tsx
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
@@ -6131,7 +6131,7 @@ export function SettingsView({ snapshot, run, onBack }: SettingsViewProps) {
 }
 ```
 
-- [ ] **Passo 2: ligar em `src/windows/MainApp.tsx`**
+- [x] **Passo 2: ligar em `src/windows/MainApp.tsx`**
 
 Adicionar o import:
 
@@ -6165,7 +6165,7 @@ Trocar o bloco `else if (view === 'accounts') { … } else { … }` por:
   }
 ```
 
-- [ ] **Passo 3: verificar**
+- [x] **Passo 3: verificar**
 
 Run: `npm run lint && npm test`
 Esperado: sem erros.
@@ -6177,7 +6177,7 @@ Manual (`npm run tauri dev`):
 4. Atalho inválido `Ctrl+Nada` → faixa de erro "Atalho inválido…", e o atalho anterior continua funcionando.
 5. Toggle "Iniciar com o sistema" alterna sem erro (em dev ele registra o binário de debug; desligue de novo ao final).
 
-- [ ] **Passo 4: commit**
+- [x] **Passo 4: commit**
 
 ```bash
 git add -A
@@ -6196,7 +6196,7 @@ git commit -m "feat(front): tela de configurações (metas, pill, autostart, ata
 - Consome: `useSnapshot`, `useNow`, `visibleTimer`, `elapsedSeconds`, `api.stopTimer`, `api.showMainWindow`, `Snapshot::visible_timer`, `settings.show_pill`.
 - Produz: janela `pill` (232×60, sem borda, transparente, sempre no topo, fora da barra de tarefas), visível só quando há timer visível e `showPill` ligado; posição salva pelo `tauri-plugin-window-state`.
 
-- [ ] **Passo 1: janela em `src-tauri/tauri.conf.json`** — acrescentar ao array `app.windows`, depois da `main`:
+- [x] **Passo 1: janela em `src-tauri/tauri.conf.json`** — acrescentar ao array `app.windows`, depois da `main`:
 
 ```json
       {
@@ -6216,9 +6216,9 @@ git commit -m "feat(front): tela de configurações (metas, pill, autostart, ata
       }
 ```
 
-- [ ] **Passo 2: permissões** — em `src-tauri/capabilities/default.json`, `"windows": ["main", "pill"]` e acrescentar `"core:window:allow-start-dragging"` em `permissions`.
+- [x] **Passo 2: permissões** — em `src-tauri/capabilities/default.json`, `"windows": ["main", "pill"]` e acrescentar `"core:window:allow-start-dragging"` em `permissions`.
 
-- [ ] **Passo 3: `src-tauri/src/app/windows.rs`** — acrescentar ao final:
+- [x] **Passo 3: `src-tauri/src/app/windows.rs`** — acrescentar ao final:
 
 ```rust
 /// Mostra a pill só com timer visível e a opção ligada.
@@ -6235,13 +6235,13 @@ pub fn sync_pill(app: &AppHandle, snapshot: &crate::domain::Snapshot) {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/app/notify.rs`** — dentro do `Ok(snapshot) => { … }`, depois de `super::tray::refresh(app, &snapshot);`, acrescentar:
+- [x] **Passo 4: `src-tauri/src/app/notify.rs`** — dentro do `Ok(snapshot) => { … }`, depois de `super::tray::refresh(app, &snapshot);`, acrescentar:
 
 ```rust
             super::windows::sync_pill(app, &snapshot);
 ```
 
-- [ ] **Passo 5: `src/components/FloatingPill.tsx`**
+- [x] **Passo 5: `src/components/FloatingPill.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -6295,7 +6295,7 @@ export function FloatingPill({ seconds, taskTitle, disabled, onPause, onOpenMain
 
 A pill só existe com timer rodando (some ao pausar), então o botão é só "Pausar"; "Retomar" fica na bandeja e no dock.
 
-- [ ] **Passo 6: `src/windows/PillApp.tsx`**
+- [x] **Passo 6: `src/windows/PillApp.tsx`**
 
 ```tsx
 import { useEffect } from 'react';
@@ -6334,7 +6334,7 @@ export default function PillApp() {
 }
 ```
 
-- [ ] **Passo 7: `src/main.tsx`** — escolher a raiz pelo label da janela. Substituir as linhas finais por:
+- [x] **Passo 7: `src/main.tsx`** — escolher a raiz pelo label da janela. Substituir as linhas finais por:
 
 ```tsx
 import { getCurrentWindow } from '@tauri-apps/api/window';
@@ -6347,7 +6347,7 @@ const isPill = getCurrentWindow().label === 'pill';
 createRoot(document.getElementById('root')!).render(isPill ? <PillApp /> : <MainApp />);
 ```
 
-- [ ] **Passo 8: verificar**
+- [x] **Passo 8: verificar**
 
 Run: `npm run lint && npm test && cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings`
 Esperado: sem erros.
@@ -6360,7 +6360,7 @@ Manual (`npm run tauri dev`):
 5. Iniciar timer pelo ClickUp web numa tarefa **não** atribuída a você → a pill não aparece (timer ignorado).
 6. macOS (se disponível): conferir a transparência; ela depende de `macOSPrivateApi: true` (já no config) e da feature `macos-private-api` (já no `Cargo.toml`).
 
-- [ ] **Passo 9: commit**
+- [x] **Passo 9: commit**
 
 ```bash
 git add -A
@@ -6393,14 +6393,14 @@ Guarde a senha escolhida. No GitHub do repositório → Settings → Secrets and
 
 Nunca commite o arquivo `.key`.
 
-- [ ] **Passo 2: dependências do updater**
+- [x] **Passo 2: dependências do updater**
 
 ```bash
 cd src-tauri && cargo add tauri-plugin-updater@2 tauri-plugin-process@2 && cd ..
 npm i @tauri-apps/plugin-updater@^2 @tauri-apps/plugin-process@^2
 ```
 
-- [ ] **Passo 3: `src-tauri/tauri.conf.json`**
+- [x] **Passo 3: `src-tauri/tauri.conf.json`**
 
 Em `bundle`, acrescentar `"createUpdaterArtifacts": true`. No nível raiz, acrescentar o bloco abaixo, colando em `pubkey` o conteúdo **inteiro** impresso pelo `cat` do Passo 1:
 
@@ -6419,16 +6419,16 @@ Em `bundle`, acrescentar `"createUpdaterArtifacts": true`. No nível raiz, acres
 Run: `grep -c COLE_AQUI src-tauri/tauri.conf.json`
 Esperado: `0` (a chave foi colada).
 
-- [ ] **Passo 4: plugins em `src-tauri/src/lib.rs`** — depois de `.plugin(tauri_plugin_opener::init())`, acrescentar:
+- [x] **Passo 4: plugins em `src-tauri/src/lib.rs`** — depois de `.plugin(tauri_plugin_opener::init())`, acrescentar:
 
 ```rust
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
 ```
 
-- [ ] **Passo 5: permissões** — em `src-tauri/capabilities/default.json`, acrescentar a `permissions`: `"updater:default"` e `"process:allow-restart"`.
+- [x] **Passo 5: permissões** — em `src-tauri/capabilities/default.json`, acrescentar a `permissions`: `"updater:default"` e `"process:allow-restart"`.
 
-- [ ] **Passo 6: `src/components/UpdateBanner.tsx`**
+- [x] **Passo 6: `src/components/UpdateBanner.tsx`**
 
 ```tsx
 import { relaunch } from '@tauri-apps/plugin-process';
@@ -6472,9 +6472,9 @@ export function UpdateBanner() {
 }
 ```
 
-- [ ] **Passo 7: `src/windows/MainApp.tsx`** — importar `import { UpdateBanner } from '../components/UpdateBanner';` e, no `return`, colocar `<UpdateBanner />` como primeiro filho da `div` raiz (antes da faixa de erro).
+- [x] **Passo 7: `src/windows/MainApp.tsx`** — importar `import { UpdateBanner } from '../components/UpdateBanner';` e, no `return`, colocar `<UpdateBanner />` como primeiro filho da `div` raiz (antes da faixa de erro).
 
-- [ ] **Passo 8: `.github/workflows/ci.yml`**
+- [x] **Passo 8: `.github/workflows/ci.yml`**
 
 O CI **não** usa as imagens Docker do projeto. Roda direto no runner `ubuntu-22.04` (mesma base das imagens), com as actions oficiais e dois jobs em paralelo, para o frontend falhar rápido sem esperar a compilação do Rust. Os pacotes do `apt` vêm de `scripts/tauri-apt-deps.txt`, a mesma lista dos Dockerfiles.
 
@@ -6524,7 +6524,7 @@ jobs:
       - run: cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-- [ ] **Passo 9: `.github/workflows/release.yml`**
+- [x] **Passo 9: `.github/workflows/release.yml`**
 
 Os três sistemas buildam em runners nativos com o `tauri-action`, que também monta o `latest.json` do auto-update juntando as plataformas. O `Dockerfile.release` fica só para build local (Passo 12); o release oficial não passa por ele. Como o `ubuntu-22.04` é a mesma base da imagem, os pacotes Linux saem equivalentes. Os pacotes do `apt` vêm de `scripts/tauri-apt-deps.txt`, a mesma lista dos Dockerfiles.
 
@@ -6583,7 +6583,7 @@ jobs:
           args: ${{ matrix.args }}
 ```
 
-- [ ] **Passo 10: `README.md` final**
+- [x] **Passo 10: `README.md` final**
 
 ````markdown
 # clickUp-task-tracker
@@ -6666,7 +6666,7 @@ Os pacotes (`.AppImage`, `.deb` e `.sig`) saem em `src-tauri/target/release/bund
 O auto-update consulta `releases/latest/download/latest.json`. Enquanto o repositório for privado, esse arquivo não é acessível sem login e o app não encontra atualizações. Para ativar, torne as releases públicas (repo público ou um repositório público só de releases, trocando o endpoint em `src-tauri/tauri.conf.json`).
 ````
 
-- [ ] **Passo 11: atualizar o status da SPEC** — em `docs/SPEC.md`, trocar a linha `Status: especificação acordada em 2026-12-09. Plano de implementação ainda não iniciado.` por:
+- [x] **Passo 11: atualizar o status da SPEC** — em `docs/SPEC.md`, trocar a linha `Status: especificação acordada em 2026-12-09. Plano de implementação ainda não iniciado.` por:
 
 ```markdown
 Status: especificação acordada em 2026-12-09. Plano de implementação: [docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md](superpowers/plans/2026-12-10-clickup-task-tracker-v1.md).
