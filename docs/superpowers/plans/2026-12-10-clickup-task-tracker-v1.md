@@ -66,6 +66,7 @@ src/
 .github/workflows/{ci,release}.yml
 .devcontainer/{Dockerfile,devcontainer.json}   # ambiente de desenvolvimento
 Dockerfile.release, .dockerignore               # build de release Linux
+scripts/tauri-apt-deps.txt                      # única lista de pacotes apt do build do Tauri (Dockerfiles e workflows leem daqui)
 scripts/release-linux.sh                        # chama o Dockerfile.release e extrai os pacotes
 ```
 
@@ -96,12 +97,28 @@ Removidos ao longo do plano: `metadata.json`, `src/App.tsx`, `src/types.ts`, `sr
 ### Tarefa 0: Ambiente em Docker (devcontainer + Dockerfile de release)
 
 **Arquivos:**
-- Criar: `.devcontainer/Dockerfile`, `.devcontainer/devcontainer.json`, `Dockerfile.release`, `.dockerignore`, `scripts/release-linux.sh`
+- Criar: `.devcontainer/Dockerfile`, `.devcontainer/devcontainer.json`, `Dockerfile.release`, `.dockerignore`, `scripts/tauri-apt-deps.txt`, `scripts/release-linux.sh`
 - Modificar: `.gitignore`
 
 **Interfaces:**
 - Produz: um container de desenvolvimento com Node 24, Rust estável e as bibliotecas do Tauri; uma imagem de release que só compila e empacota o Linux. Nada é instalado no host além do Docker (e do VS Code com a extensão Dev Containers, ou a CLI `@devcontainers/cli`).
 - Base das duas imagens: Ubuntu 22.04. É a mesma base dos runners `ubuntu-22.04` do CI e usa a glibc mais antiga suportada, o que deixa o `.AppImage` rodar em mais distros.
+
+- [ ] **Passo 0: `scripts/tauri-apt-deps.txt` (fonte única dos pacotes apt)**
+
+Um pacote por linha, só o que o **build** do Tauri precisa. Os dois Dockerfiles e os dois workflows leem este arquivo; para adicionar ou remover uma lib, edite só ele. Pacotes exclusivos do desenvolvimento (Xvfb, DBus, keyring, git, sudo) ficam no `.devcontainer/Dockerfile`; utilitários do próprio Dockerfile (`ca-certificates`, `curl`, `file`) ficam em cada Dockerfile.
+
+```
+build-essential
+pkg-config
+patchelf
+libwebkit2gtk-4.1-dev
+libxdo-dev
+libssl-dev
+libayatana-appindicator3-dev
+librsvg2-dev
+libdbus-1-dev
+```
 
 - [ ] **Passo 1: `.devcontainer/Dockerfile` (desenvolvimento)**
 
@@ -114,12 +131,14 @@ ARG RUST_VERSION=stable
 ARG USER_UID=1000
 ARG USER_GID=1000
 
-# Bibliotecas do Tauri + ferramentas de teste/verificação manual:
-# xvfb (janela sem monitor), dbus-x11 + gnome-keyring + libsecret-tools (cofre de senhas e `secret-tool`).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl wget file git sudo build-essential pkg-config patchelf \
-      libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
-      librsvg2-dev libdbus-1-dev \
+# Bibliotecas do Tauri: vêm da lista única do repositório.
+# Extras só de desenvolvimento: xvfb (janela sem monitor), dbus-x11 + gnome-keyring +
+# libsecret-tools (cofre de senhas e `secret-tool`).
+COPY scripts/tauri-apt-deps.txt /tmp/tauri-apt-deps.txt
+RUN apt-get update \
+    && xargs -a /tmp/tauri-apt-deps.txt apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends \
+      ca-certificates curl wget file git sudo \
       xvfb dbus-x11 gnome-keyring libsecret-tools libgl1-mesa-dri fonts-noto-core \
     && rm -rf /var/lib/apt/lists/*
 
@@ -209,10 +228,10 @@ ARG DEBIAN_FRONTEND=noninteractive
 ARG NODE_MAJOR=24
 ARG RUST_VERSION=stable
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl file build-essential pkg-config patchelf \
-      libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev \
-      librsvg2-dev libdbus-1-dev \
+COPY scripts/tauri-apt-deps.txt /tmp/tauri-apt-deps.txt
+RUN apt-get update \
+    && xargs -a /tmp/tauri-apt-deps.txt apt-get install -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends ca-certificates curl file \
     && rm -rf /var/lib/apt/lists/*
 
 RUN curl -fsSL "https://deb.nodesource.com/setup_${NODE_MAJOR}.x" | bash - \
@@ -306,7 +325,7 @@ Esperado: `cargo 1.x`, `node v24.x`, uma versão do `webkit2gtk-4.1` (2.x), `xvf
 - [ ] **Passo 9: commit**
 
 ```bash
-git add .devcontainer Dockerfile.release .dockerignore scripts/release-linux.sh
+git add .devcontainer Dockerfile.release .dockerignore scripts/tauri-apt-deps.txt scripts/release-linux.sh
 git commit -m "chore: ambiente isolado com devcontainer e Dockerfile de release"
 ```
 
@@ -6457,7 +6476,7 @@ export function UpdateBanner() {
 
 - [ ] **Passo 8: `.github/workflows/ci.yml`**
 
-O CI **não** usa as imagens Docker do projeto. Roda direto no runner `ubuntu-22.04` (mesma base das imagens), com as actions oficiais e dois jobs em paralelo, para o frontend falhar rápido sem esperar a compilação do Rust. A lista de pacotes do `apt` repete a do `.devcontainer/Dockerfile`; se mudar uma, mude a outra.
+O CI **não** usa as imagens Docker do projeto. Roda direto no runner `ubuntu-22.04` (mesma base das imagens), com as actions oficiais e dois jobs em paralelo, para o frontend falhar rápido sem esperar a compilação do Rust. Os pacotes do `apt` vêm de `scripts/tauri-apt-deps.txt`, a mesma lista dos Dockerfiles.
 
 ```yaml
 name: CI
@@ -6491,8 +6510,7 @@ jobs:
       - name: Dependências do Tauri
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
-            libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config patchelf
+          xargs -a scripts/tauri-apt-deps.txt sudo apt-get install -y
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -6508,7 +6526,7 @@ jobs:
 
 - [ ] **Passo 9: `.github/workflows/release.yml`**
 
-Os três sistemas buildam em runners nativos com o `tauri-action`, que também monta o `latest.json` do auto-update juntando as plataformas. O `Dockerfile.release` fica só para build local (Passo 12); o release oficial não passa por ele. Como o `ubuntu-22.04` é a mesma base da imagem, os pacotes Linux saem equivalentes. A lista do `apt` repete a do `Dockerfile.release`; se mudar uma, mude a outra.
+Os três sistemas buildam em runners nativos com o `tauri-action`, que também monta o `latest.json` do auto-update juntando as plataformas. O `Dockerfile.release` fica só para build local (Passo 12); o release oficial não passa por ele. Como o `ubuntu-22.04` é a mesma base da imagem, os pacotes Linux saem equivalentes. Os pacotes do `apt` vêm de `scripts/tauri-apt-deps.txt`, a mesma lista dos Dockerfiles.
 
 ```yaml
 name: Release
@@ -6539,8 +6557,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
-            libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config patchelf
+          xargs -a scripts/tauri-apt-deps.txt sudo apt-get install -y
       - uses: actions/setup-node@v4
         with:
           node-version: 24
