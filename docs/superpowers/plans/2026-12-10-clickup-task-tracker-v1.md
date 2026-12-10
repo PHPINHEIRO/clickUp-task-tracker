@@ -15,7 +15,7 @@ Valem para todas as tarefas.
 - Plataformas: Linux (`.AppImage`, `.deb`), Windows (`.exe` NSIS, `.msi`), macOS (`.dmg` universal).
 - **Ambiente isolado em Docker.** Rust, Node e as bibliotecas de sistema do Tauri **não** são instalados no host. Todo comando de `npm`, `cargo`, `npx tauri` etc. deste plano roda **dentro do devcontainer** (`.devcontainer/`). Quem executa o plano fora do container usa `devcontainer exec --workspace-folder . <comando>` (CLI dos devcontainers) ou um terminal aberto no container.
 - **Duas imagens, dois propósitos.** `.devcontainer/Dockerfile` (desenvolvimento): toolchain completa + tudo o que os testes e a verificação manual usam (Xvfb, DBus, Secret Service, `secret-tool`, clippy, rustfmt). `Dockerfile.release` (build de release Linux): só o necessário para compilar e empacotar, sem ferramentas de teste. As `dev-dependencies` do Cargo (wiremock etc.) não entram no `tauri build` por natureza, e o npm do release usa `npm ci --omit=dev` (ver Tarefa 0, Passo 4).
-- A imagem de release só gera os pacotes Linux. Windows (`.exe`, `.msi`) e macOS (`.dmg`) não compilam em container Linux e continuam em runners nativos do GitHub Actions (Tarefa 14).
+- A imagem de release só gera os pacotes Linux e serve para build **local**. O release oficial (Tarefa 14) e o CI rodam em runners nativos do GitHub Actions, para os três sistemas, sem Docker.
 - Idioma da UI: pt-BR. Strings do frontend em `src/i18n/pt-BR.ts`; strings visíveis geradas pelo Rust (bandeja, erros de validação) em `src-tauri/src/i18n.rs`. As mensagens de `AppError` ficam nos atributos `#[error]` de `src-tauri/src/error.rs`, também em pt-BR.
 - Autenticação v1: só Personal API Token (`pk_...`). Botão OAuth aparece desabilitado com "Em breve".
 - O token nunca vai para o SQLite nem para o webview depois do login; fica no cofre do SO (serviço `clickup-task-tracker`, usuário = id do usuário ClickUp).
@@ -252,7 +252,7 @@ COPY --from=build /out/ /
 
 - [ ] **Passo 5: `scripts/release-linux.sh`**
 
-Gera `.AppImage`, `.deb` e as `.sig` na pasta `src-tauri/target/release/bundle/`, o mesmo lugar onde o `tauri build` os deixaria, para o `tauri-action` encontrá-los (Tarefa 14). Ignora argumentos extras (o `tauri-action` passa `build ...`).
+Gera `.AppImage`, `.deb` e as `.sig` em `src-tauri/target/release/bundle/`, o mesmo lugar onde o `tauri build` os deixaria. É para uso local; o release oficial não passa por aqui.
 
 ```bash
 #!/usr/bin/env bash
@@ -6352,12 +6352,12 @@ git commit -m "feat: pill flutuante sempre no topo com o timer atual"
 ### Tarefa 14: CI, release, auto-update e README
 
 **Arquivos:**
-- Criar: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `src/components/UpdateBanner.tsx` (os Dockerfiles e `scripts/release-linux.sh` já vêm da Tarefa 0)
+- Criar: `.github/workflows/ci.yml`, `.github/workflows/release.yml`, `src/components/UpdateBanner.tsx` (o `Dockerfile.release` e o `scripts/release-linux.sh`, só para build local, já vêm da Tarefa 0)
 - Modificar: `src-tauri/Cargo.toml`, `src-tauri/src/lib.rs`, `src-tauri/tauri.conf.json`, `src-tauri/capabilities/default.json`, `src/windows/MainApp.tsx`, `package.json`, `README.md`, `docs/SPEC.md`
 
 **Interfaces:**
 - Consome: todo o app.
-- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`) em runners nativos; release em tags `v*` com `.AppImage` e `.deb` gerados pelo `Dockerfile.release`, `.exe`/`.msi`/`.dmg` universal em runners nativos, e `latest.json` assinado; banner "Versão X disponível" no app.
+- Produz: CI em todo push (`tsc`, `vitest`, `cargo test`) em runners nativos; release em tags `v*` em runners nativos (`.AppImage`, `.deb`, `.exe`, `.msi`, `.dmg` universal) e `latest.json` assinado; banner "Versão X disponível" no app.
 
 - [ ] **Passo 1: chave do updater (manual, feita pelo usuário)**
 
@@ -6508,7 +6508,7 @@ jobs:
 
 - [ ] **Passo 9: `.github/workflows/release.yml`**
 
-Linux builda no `Dockerfile.release` (via `scripts/release-linux.sh`, passado ao `tauri-action` em `tauriScript`; ele deixa os pacotes em `src-tauri/target/release/bundle/`, de onde o `tauri-action` os envia e monta o `latest.json`). Windows e macOS seguem em runners nativos, porque não dá para compilá-los em container Linux. Nos runners nativos não há container, então a toolchain vem das actions oficiais; é só o build de release, sem dependências de teste.
+Os três sistemas buildam em runners nativos com o `tauri-action`, que também monta o `latest.json` do auto-update juntando as plataformas. O `Dockerfile.release` fica só para build local (Passo 12); o release oficial não passa por ele. Como o `ubuntu-22.04` é a mesma base da imagem, os pacotes Linux saem equivalentes. A lista do `apt` repete a do `Dockerfile.release`; se mudar uma, mude a outra.
 
 ```yaml
 name: Release
@@ -6528,38 +6528,36 @@ jobs:
         include:
           - platform: macos-latest
             args: --target universal-apple-darwin
-            script: npm run tauri
           - platform: ubuntu-22.04
             args: ''
-            script: bash scripts/release-linux.sh
           - platform: windows-latest
             args: ''
-            script: npm run tauri
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+      - name: Dependências do Tauri (Linux)
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev libdbus-1-dev pkg-config patchelf
       - uses: actions/setup-node@v4
-        if: matrix.platform != 'ubuntu-22.04'
         with:
           node-version: 24
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-        if: matrix.platform != 'ubuntu-22.04'
         with:
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
-        if: matrix.platform != 'ubuntu-22.04'
         with:
           workspaces: src-tauri
       - run: npm ci --omit=dev
-        if: matrix.platform != 'ubuntu-22.04'
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
-          tauriScript: ${{ matrix.script }}
           tagName: ${{ github.ref_name }}
           releaseName: clickUp-task-tracker ${{ github.ref_name }}
           releaseBody: Veja o README para instalar em cada sistema.
@@ -6567,8 +6565,6 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
 ```
-
-Ponto a validar na primeira tag: o `tauri-action` precisa achar os artefatos Linux em `src-tauri/target/release/bundle/`. Se ele reclamar de `tauriScript`, a alternativa é tirar o Linux da matriz e subir os pacotes com `gh release upload` num job à parte (e anexar a entrada Linux ao `latest.json` manualmente).
 
 - [ ] **Passo 10: `README.md` final**
 
@@ -6642,13 +6638,13 @@ TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<sua senha>' \
 ./scripts/release-linux.sh
 ```
 
-Os pacotes (`.AppImage`, `.deb` e `.sig`) saem em `src-tauri/target/release/bundle/`. Windows e macOS só são gerados no GitHub Actions.
+Os pacotes (`.AppImage`, `.deb` e `.sig`) saem em `src-tauri/target/release/bundle/`. Isso é só para teste local; as releases oficiais (todos os sistemas) saem do GitHub Actions.
 
 ## Publicar uma versão
 
 1. Atualize `version` no `package.json` e no `src-tauri/Cargo.toml`.
 2. `git tag v0.2.0 && git push origin v0.2.0`.
-3. O workflow **Release** gera os instaladores e o `latest.json` do auto-update (Linux via Docker, Windows e macOS em runners nativos).
+3. O workflow **Release** gera os instaladores e o `latest.json` do auto-update (runners nativos de Linux, Windows e macOS).
 
 O auto-update consulta `releases/latest/download/latest.json`. Enquanto o repositório for privado, esse arquivo não é acessível sem login e o app não encontra atualizações. Para ativar, torne as releases públicas (repo público ou um repositório público só de releases, trocando o endpoint em `src-tauri/tauri.conf.json`).
 ````
