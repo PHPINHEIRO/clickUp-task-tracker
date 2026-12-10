@@ -10,6 +10,7 @@ use crate::error::AppError;
 const VISIBLE_INTERVAL: Duration = Duration::from_secs(60);
 const HIDDEN_INTERVAL: Duration = Duration::from_secs(300);
 const CURRENT_INTERVAL: Duration = Duration::from_secs(30);
+const TRAY_INTERVAL: Duration = Duration::from_secs(30);
 
 fn engine(app: &AppHandle) -> Arc<Engine> {
     app.state::<Arc<Engine>>().inner().clone()
@@ -28,6 +29,7 @@ fn log_unexpected(context: &str, err: &AppError) {
 }
 
 pub fn spawn(app: AppHandle) {
+    let app_for_tray = app.clone();
     // Tarefas + horas: 60 s com a janela visível, 5 min oculta; acorda antes via `engine.wake`.
     let a = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -62,6 +64,18 @@ pub fn spawn(app: AppHandle) {
                 Err(e) => log_unexpected("timer atual", &e),
             }
             notify(&app);
+        }
+    });
+
+    // Atualiza o "H:MM" do menu da bandeja.
+    let tray_app = app_for_tray;
+    tauri::async_runtime::spawn(async move {
+        let engine = engine(&tray_app);
+        loop {
+            tokio::time::sleep(TRAY_INTERVAL).await;
+            if let Ok(snapshot) = engine.snapshot() {
+                super::tray::refresh(&tray_app, &snapshot);
+            }
         }
     });
 }

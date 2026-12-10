@@ -104,7 +104,7 @@ Removidos ao longo do plano: `metadata.json`, `src/App.tsx`, `src/types.ts`, `sr
 - Produz: um container de desenvolvimento com Node 24, Rust estável e as bibliotecas do Tauri; uma imagem de release que só compila e empacota o Linux. Nada é instalado no host além do Docker (e do VS Code com a extensão Dev Containers, ou a CLI `@devcontainers/cli`).
 - Base das duas imagens: Ubuntu 22.04. É a mesma base dos runners `ubuntu-22.04` do CI e usa a glibc mais antiga suportada, o que deixa o `.AppImage` rodar em mais distros.
 
-- [ ] **Passo 0: `scripts/tauri-apt-deps.txt` (fonte única dos pacotes apt)**
+- [x] **Passo 0: `scripts/tauri-apt-deps.txt` (fonte única dos pacotes apt)**
 
 Um pacote por linha, só o que o **build** do Tauri precisa. Os dois Dockerfiles e os dois workflows leem este arquivo; para adicionar ou remover uma lib, edite só ele. Pacotes exclusivos do desenvolvimento (Xvfb, DBus, keyring, git, sudo) ficam no `.devcontainer/Dockerfile`; utilitários do próprio Dockerfile (`ca-certificates`, `curl`, `file`) ficam em cada Dockerfile.
 
@@ -120,7 +120,7 @@ librsvg2-dev
 libdbus-1-dev
 ```
 
-- [ ] **Passo 1: `.devcontainer/Dockerfile` (desenvolvimento)**
+- [x] **Passo 1: `.devcontainer/Dockerfile` (desenvolvimento)**
 
 ```dockerfile
 FROM ubuntu:22.04
@@ -162,7 +162,7 @@ USER dev
 WORKDIR /workspace
 ```
 
-- [ ] **Passo 2: `.devcontainer/devcontainer.json`**
+- [x] **Passo 2: `.devcontainer/devcontainer.json`**
 
 O app é uma janela GTK. Para vê-la no seu desktop, o container usa o X11 do host (no Wayland, o XWayland), o barramento DBus da sessão (bandeja e cofre de senhas reais) e `/dev/dri` (renderização). Os caches do Cargo, o `target/` e o `node_modules/` ficam em volumes nomeados: o build fica rápido e o host não recebe lixo.
 
@@ -202,7 +202,7 @@ Observações:
 - `updateRemoteUserUID` alinha o UID do `dev` ao seu, então os arquivos do projeto não ficam com dono errado.
 - Se a janela abrir em branco ou o WebKit cair por causa do sandbox (bubblewrap) dentro do container, adicione `"WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS": "1"` em `containerEnv`. Só para desenvolvimento.
 
-- [ ] **Passo 3: `.dockerignore`**
+- [x] **Passo 3: `.dockerignore`**
 
 ```
 .git
@@ -216,7 +216,7 @@ design
 .env*
 ```
 
-- [ ] **Passo 4: `Dockerfile.release` (só o necessário para compilar e empacotar o Linux)**
+- [x] **Passo 4: `Dockerfile.release` (só o necessário para compilar e empacotar o Linux)**
 
 Sem Xvfb, DBus, Secret Service, `git`, clippy ou rustfmt. O `cargo`/`tauri build` não compila `dev-dependencies`. As ferramentas de teste do npm ficam fora: o `npm ci --omit=dev` só instala `dependencies`, e a regra do projeto é que **tudo o que o build precisa fica em `dependencies`** (vite, plugins, tailwindcss, `@tauri-apps/cli`) e `devDependencies` guarda só o que não faz parte do build (vitest, typescript, `@types/*`). A chave de assinatura entra como *secret* do BuildKit: não fica em camada da imagem nem em `ENV`.
 
@@ -269,7 +269,7 @@ FROM scratch AS artifacts
 COPY --from=build /out/ /
 ```
 
-- [ ] **Passo 5: `scripts/release-linux.sh`**
+- [x] **Passo 5: `scripts/release-linux.sh`**
 
 Gera `.AppImage`, `.deb` e as `.sig` em `src-tauri/target/release/bundle/`, o mesmo lugar onde o `tauri build` os deixaria. É para uso local; o release oficial não passa por aqui.
 
@@ -294,12 +294,12 @@ DOCKER_BUILDKIT=1 docker build \
 
 Run: `chmod +x scripts/release-linux.sh`
 
-- [ ] **Passo 6: conferir o `.gitignore`** — nada novo a ignorar; `src-tauri/target/` já cobre a saída do release.
+- [x] **Passo 6: conferir o `.gitignore`** — nada novo a ignorar; `src-tauri/target/` já cobre a saída do release.
 
 Run: `grep -n "src-tauri/target" .gitignore`
 Esperado: uma linha `src-tauri/target/`.
 
-- [ ] **Passo 7: subir o container (manual, feita pelo usuário)**
+- [x] **Passo 7: subir o container (manual, feita pelo usuário)**
 
 No VS Code: **Dev Containers: Reopen in Container**. Ou, pela CLI:
 
@@ -311,7 +311,7 @@ devcontainer exec --workspace-folder . bash
 
 (Se preferir não instalar nada de Node no host, use o VS Code.)
 
-- [ ] **Passo 8: verificar o ambiente (dentro do container)**
+- [x] **Passo 8: verificar o ambiente (dentro do container)**
 
 ```bash
 cargo --version && rustc --version && node --version && npm --version
@@ -322,7 +322,7 @@ echo "DISPLAY=$DISPLAY"; ls /run/user/1000/bus
 
 Esperado: `cargo 1.x`, `node v24.x`, uma versão do `webkit2gtk-4.1` (2.x), `xvfb-ok`, `DISPLAY` preenchido e o socket do DBus listado. No host, `cargo --version` continua dando `command not found`.
 
-- [ ] **Passo 9: commit**
+- [x] **Passo 9: commit**
 
 ```bash
 git add .devcontainer Dockerfile.release .dockerignore scripts/tauri-apt-deps.txt scripts/release-linux.sh
@@ -345,7 +345,7 @@ O `Dockerfile.release` só é exercitado de ponta a ponta na Tarefa 14, quando o
 
 O protótipo continua rodando nesta tarefa; `App.tsx` e os componentes antigos só saem na Tarefa 10.
 
-- [ ] **Passo 1: dependências e scripts**
+- [x] **Passo 1: dependências e scripts**
 
 ```bash
 rm metadata.json
@@ -360,7 +360,7 @@ ls node_modules/@fontsource/sometype-mono/500.css node_modules/material-symbols/
 
 Esperado: os dois arquivos existem. Se `@fontsource/sometype-mono` não existir no npm, troque por `@fontsource/jetbrains-mono` aqui, no `src/main.tsx` e em `--font-mono` do `src/index.css`.
 
-- [ ] **Passo 2: `vite.config.ts`** (sem o código do AI Studio)
+- [x] **Passo 2: `vite.config.ts`** (sem o código do AI Studio)
 
 ```ts
 /// <reference types="vitest/config" />
@@ -385,7 +385,7 @@ export default defineConfig({
 });
 ```
 
-- [ ] **Passo 3: `tsconfig.json`**
+- [x] **Passo 3: `tsconfig.json`**
 
 ```json
 {
@@ -406,7 +406,7 @@ export default defineConfig({
 }
 ```
 
-- [ ] **Passo 4: `index.html`** (sem Google Fonts, sem metatags de site)
+- [x] **Passo 4: `index.html`** (sem Google Fonts, sem metatags de site)
 
 ```html
 <!doctype html>
@@ -423,7 +423,7 @@ export default defineConfig({
 </html>
 ```
 
-- [ ] **Passo 5: `src/main.tsx`** (importa as fontes locais)
+- [x] **Passo 5: `src/main.tsx`** (importa as fontes locais)
 
 ```tsx
 import '@fontsource/inter/400.css';
@@ -445,7 +445,7 @@ import './index.css';
 createRoot(document.getElementById('root')!).render(<App />);
 ```
 
-- [ ] **Passo 6: `README.md` provisório** (a versão final vem na Tarefa 14)
+- [x] **Passo 6: `README.md` provisório** (a versão final vem na Tarefa 14)
 
 ```markdown
 # clickUp-task-tracker
@@ -455,7 +455,7 @@ App de bandeja (Tauri v2) para acompanhar tarefas do ClickUp, controlar o timer 
 Especificação: [docs/SPEC.md](docs/SPEC.md). Plano: [docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md](docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md).
 ```
 
-- [ ] **Passo 7: teste que falha — `src/lib/timer.test.ts`**
+- [x] **Passo 7: teste que falha — `src/lib/timer.test.ts`**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -500,12 +500,12 @@ describe('formatClock', () => {
 });
 ```
 
-- [ ] **Passo 8: rodar e ver falhar**
+- [x] **Passo 8: rodar e ver falhar**
 
 Run: `npm test`
 Esperado: FAIL — `Failed to resolve import "./timer"`.
 
-- [ ] **Passo 9: implementar `src/lib/timer.ts`**
+- [x] **Passo 9: implementar `src/lib/timer.ts`**
 
 ```ts
 export function elapsedSeconds(startMs: number, nowMs: number): number {
@@ -542,12 +542,12 @@ export function formatClock(ms: number, timeZone: string): string {
 }
 ```
 
-- [ ] **Passo 10: rodar testes, tipos e build**
+- [x] **Passo 10: rodar testes, tipos e build**
 
 Run: `npm test && npm run lint && npm run build`
 Esperado: 1 arquivo de teste, todos PASS; `tsc` sem erros; build gera `dist/`.
 
-- [ ] **Passo 11: commit**
+- [x] **Passo 11: commit**
 
 ```bash
 git add -A
@@ -565,7 +565,7 @@ git commit -m "chore: limpa resquícios do AI Studio, fontes locais e Vitest"
 **Interfaces:**
 - Produz: crate `clickup-task-tracker` com lib `clickup_task_tracker_lib` e `pub fn run()`; janela `main` (400×760, começa oculta e é exibida no setup).
 
-- [ ] **Passo 1: CLI e API do Tauri**
+- [x] **Passo 1: CLI e API do Tauri**
 
 ```bash
 npm i @tauri-apps/api@^2 @tauri-apps/plugin-opener@^2
@@ -581,7 +581,7 @@ npx tauri init --ci \
 
 Esperado: pasta `src-tauri/` com `Cargo.toml`, `tauri.conf.json`, `src/`, `icons/`, `capabilities/`.
 
-- [ ] **Passo 2: sobrescrever `src-tauri/Cargo.toml`**
+- [x] **Passo 2: sobrescrever `src-tauri/Cargo.toml`**
 
 ```toml
 [package]
@@ -604,7 +604,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 ```
 
-- [ ] **Passo 3: `src-tauri/build.rs`**
+- [x] **Passo 3: `src-tauri/build.rs`**
 
 ```rust
 fn main() {
@@ -612,7 +612,7 @@ fn main() {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/main.rs`**
+- [x] **Passo 4: `src-tauri/src/main.rs`**
 
 ```rust
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -622,7 +622,7 @@ fn main() {
 }
 ```
 
-- [ ] **Passo 5: `src-tauri/src/lib.rs`** (mínimo; cresce nas Tarefas 8, 11, 13 e 14)
+- [x] **Passo 5: `src-tauri/src/lib.rs`** (mínimo; cresce nas Tarefas 8, 11, 13 e 14)
 
 ```rust
 use tauri::Manager;
@@ -642,7 +642,7 @@ pub fn run() {
 }
 ```
 
-- [ ] **Passo 6: `src-tauri/tauri.conf.json`**
+- [x] **Passo 6: `src-tauri/tauri.conf.json`**
 
 ```json
 {
@@ -688,7 +688,7 @@ pub fn run() {
 }
 ```
 
-- [ ] **Passo 7: `src-tauri/capabilities/default.json`**
+- [x] **Passo 7: `src-tauri/capabilities/default.json`**
 
 ```json
 {
@@ -707,13 +707,13 @@ pub fn run() {
 }
 ```
 
-- [ ] **Passo 8: `.gitignore`** — garantir a linha `src-tauri/target/` (já existe) e adicionar:
+- [x] **Passo 8: `.gitignore`** — garantir a linha `src-tauri/target/` (já existe) e adicionar:
 
 ```
 src-tauri/gen/schemas/
 ```
 
-- [ ] **Passo 9: compilar e abrir**
+- [x] **Passo 9: compilar e abrir**
 
 Run: `cargo build --manifest-path src-tauri/Cargo.toml`
 Esperado: `Finished`.
@@ -721,7 +721,7 @@ Esperado: `Finished`.
 Run: `npm run tauri dev`
 Esperado: abre uma janela de 400×760 mostrando o protótipo. Feche com Ctrl+C no terminal.
 
-- [ ] **Passo 10: commit**
+- [x] **Passo 10: commit**
 
 ```bash
 git add -A
@@ -752,15 +752,15 @@ export type Runner = (fn: () => Promise<unknown>) => Promise<boolean>;
 
 - Produz (`periods.ts`): `periodRanges(nowMs, tz): PeriodRanges`, `computeTotals(entries, current, nowMs, tz): Totals` (segundos), `totalsByTask(entries, current, range, nowMs): Record<string, number>` (segundos), `computeGoals(weeklyHours, workdays, nowMs, tz): Goals` (horas). Tipos `Range { start; end }`, `PeriodRanges { today; week; month }`, `Totals { today; week; month }`, `Goals { daily; weekly; monthly }`.
 
-- [ ] **Passo 1: dependências**
+- [x] **Passo 1: dependências**
 
 ```bash
 npm i date-fns@^4 @date-fns/tz@^1
 ```
 
-- [ ] **Passo 2: criar `src/lib/types.ts`** com exatamente o bloco de tipos acima, um `export` por linha.
+- [x] **Passo 2: criar `src/lib/types.ts`** com exatamente o bloco de tipos acima, um `export` por linha.
 
-- [ ] **Passo 3: teste que falha — `src/lib/periods.test.ts`**
+- [x] **Passo 3: teste que falha — `src/lib/periods.test.ts`**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -853,12 +853,12 @@ describe('computeGoals', () => {
 });
 ```
 
-- [ ] **Passo 4: rodar e ver falhar**
+- [x] **Passo 4: rodar e ver falhar**
 
 Run: `npx vitest run src/lib/periods.test.ts`
 Esperado: FAIL — `Failed to resolve import "./periods"`.
 
-- [ ] **Passo 5: implementar `src/lib/periods.ts`**
+- [x] **Passo 5: implementar `src/lib/periods.ts`**
 
 ```ts
 import { TZDate } from '@date-fns/tz';
@@ -969,12 +969,12 @@ export function computeGoals(weeklyHours: number, workdays: number[], nowMs: num
 }
 ```
 
-- [ ] **Passo 6: rodar e ver passar**
+- [x] **Passo 6: rodar e ver passar**
 
 Run: `npm test && npm run lint`
 Esperado: todos PASS, `tsc` sem erros.
 
-- [ ] **Passo 7: commit**
+- [x] **Passo 7: commit**
 
 ```bash
 git add -A
@@ -1003,7 +1003,7 @@ git commit -m "feat: cálculo de horas e metas por período no fuso do usuário"
   - `statusesForTask(task, listStatuses): Status[]`
   - `facetOptions(tasks): { spaces: FacetOption[]; lists: (FacetOption & { spaceId: string })[] }`
 
-- [ ] **Passo 1: teste que falha — `src/lib/tasks.test.ts`**
+- [x] **Passo 1: teste que falha — `src/lib/tasks.test.ts`**
 
 ```ts
 import { describe, expect, it } from 'vitest';
@@ -1163,12 +1163,12 @@ describe('facetOptions', () => {
 });
 ```
 
-- [ ] **Passo 2: rodar e ver falhar**
+- [x] **Passo 2: rodar e ver falhar**
 
 Run: `npx vitest run src/lib/tasks.test.ts`
 Esperado: FAIL — `Failed to resolve import "./tasks"`.
 
-- [ ] **Passo 3: implementar `src/lib/tasks.ts`**
+- [x] **Passo 3: implementar `src/lib/tasks.ts`**
 
 ```ts
 import type { CurrentTimer, Status, Task } from './types';
@@ -1274,12 +1274,12 @@ export function facetOptions(tasks: Task[]): {
 
 Nota sobre o teste de busca: `'REVISAO orc'` não casa porque a busca é por substring contínua (`'revisao do orcamento'` não contém `'revisao orc'`). É o comportamento esperado.
 
-- [ ] **Passo 4: rodar e ver passar**
+- [x] **Passo 4: rodar e ver passar**
 
 Run: `npm test && npm run lint`
 Esperado: todos PASS.
 
-- [ ] **Passo 5: commit**
+- [x] **Passo 5: commit**
 
 ```bash
 git add -A
@@ -1301,7 +1301,7 @@ git commit -m "feat: filtros, ordenação e statuses das tarefas"
   - `ApiError { Network(String), Unauthorized, RateLimited, Http { status: u16, body: String }, Decode(String) }`
   - Modelos: `ApiUser { id: i64, username, email, color, timezone: Option<String> }`, `ApiTeam { id, name }`, `ApiStatus { status, color: Option<String>, kind: String, orderindex: Option<i64> }`, `IdName { id, name: Option<String> }`, `ApiTask { id, name, status: ApiStatus, date_updated: i64, url, list: IdName, space: IdName, parent: Option<String> }`, `ApiSpace { id, name, statuses }`, `ApiTimeEntry { id, task: Option<Value>, start: i64, end: Option<i64>, duration: i64 }` com `task_id()` e `task_name()`.
 
-- [ ] **Passo 1: dependências**
+- [x] **Passo 1: dependências**
 
 ```bash
 cd src-tauri
@@ -1313,7 +1313,7 @@ cargo add --dev tokio@1 --features rt-multi-thread,macros,time,sync
 cd ..
 ```
 
-- [ ] **Passo 2: `src-tauri/src/clickup/mod.rs`**
+- [x] **Passo 2: `src-tauri/src/clickup/mod.rs`**
 
 ```rust
 pub mod client;
@@ -1324,7 +1324,7 @@ pub mod models;
 mod tests;
 ```
 
-- [ ] **Passo 3: `src-tauri/src/clickup/error.rs`**
+- [x] **Passo 3: `src-tauri/src/clickup/error.rs`**
 
 ```rust
 #[derive(Debug, thiserror::Error)]
@@ -1342,7 +1342,7 @@ pub enum ApiError {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/clickup/models.rs`**
+- [x] **Passo 4: `src-tauri/src/clickup/models.rs`**
 
 O ClickUp manda vários números como string (`"date_updated": "1567780450202"`) e às vezes `orderindex` como string; os desserializadores abaixo aceitam os dois.
 
@@ -1507,7 +1507,7 @@ pub struct CurrentEntryResponse {
 }
 ```
 
-- [ ] **Passo 5: testes que falham — `src-tauri/src/clickup/tests.rs`**
+- [x] **Passo 5: testes que falham — `src-tauri/src/clickup/tests.rs`**
 
 ```rust
 use std::time::Duration;
@@ -1720,16 +1720,16 @@ async fn time_entries_send_range_in_ms() {
 }
 ```
 
-- [ ] **Passo 6: declarar o módulo**
+- [x] **Passo 6: declarar o módulo**
 
 Adicione `pub mod clickup;` no topo de `src-tauri/src/lib.rs` e crie `src-tauri/src/clickup/client.rs` vazio.
 
-- [ ] **Passo 7: rodar e ver falhar**
+- [x] **Passo 7: rodar e ver falhar**
 
 Run: `cargo test --manifest-path src-tauri/Cargo.toml clickup`
 Esperado: erro de compilação `cannot find type ClickUpClient in module client`.
 
-- [ ] **Passo 8: implementar `src-tauri/src/clickup/client.rs`**
+- [x] **Passo 8: implementar `src-tauri/src/clickup/client.rs`**
 
 ```rust
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -1933,12 +1933,12 @@ impl ClickUpClient {
 }
 ```
 
-- [ ] **Passo 9: rodar e ver passar**
+- [x] **Passo 9: rodar e ver passar**
 
 Run: `cargo test --manifest-path src-tauri/Cargo.toml clickup`
 Esperado: 10 testes PASS. Avisos de "unused" são esperados até a Tarefa 7.
 
-- [ ] **Passo 10: conferir dois formatos contra a API real (manual, opcional mas recomendado)**
+- [x] **Passo 10: conferir dois formatos contra a API real (manual, opcional mas recomendado)**
 
 Com um token pessoal em `$CU` e um `list_id` qualquer de uma tarefa sua:
 
@@ -1949,7 +1949,7 @@ curl -s -H "Authorization: $CU" https://api.clickup.com/api/v2/list/<list_id> | 
 
 Esperado: `user` traz `timezone`; a lista traz `statuses` com `status`, `type`, `orderindex`, `color`. Se `timezone` não vier, nada quebra (fallback para o fuso do SO). Se `statuses` vier vazio, o fallback de space da Tarefa 7 cobre.
 
-- [ ] **Passo 11: commit**
+- [x] **Passo 11: commit**
 
 ```bash
 git add -A
@@ -1975,13 +1975,13 @@ git commit -m "feat(rust): cliente da API do ClickUp com backoff para 429"
   - contas: `upsert_account(&NewAccount)`, `set_active_account(i64)`, `active_account() -> Option<Account>`, `list_accounts() -> Vec<Account>`, `remove_account(i64)`, `replace_teams(i64, &[Team])`, `teams(i64) -> Vec<Team>`, `set_active_team(i64, &str) -> bool`, `account_settings(i64) -> AccountSettings`, `save_account_settings(i64, &AccountSettings)`, `app_setting(&str) -> Option<String>`, `set_app_setting(&str, &str)`
   - cache: `replace_tasks(i64, &str, &[Task])`, `tasks(i64, &str) -> Vec<Task>`, `update_task_status(i64, &str, &str, &Status, i64)`, `replace_list_statuses(i64, &str, &[Status])`, `list_statuses(i64) -> HashMap<String, Vec<Status>>`, `known_list_ids(i64) -> HashSet<String>`, `replace_time_entries(i64, &str, &[TimeEntry])`, `time_entries(i64, &str) -> Vec<TimeEntry>`, `set_current_timer(i64, &str, Option<&CurrentTimer>)`, `sync_state(i64, &str) -> SyncState`, `set_last_sync(i64, &str, i64)`
 
-- [ ] **Passo 1: dependência**
+- [x] **Passo 1: dependência**
 
 ```bash
 cargo add --manifest-path src-tauri/Cargo.toml rusqlite@0.32 --features bundled
 ```
 
-- [ ] **Passo 2: `src-tauri/src/i18n.rs`**
+- [x] **Passo 2: `src-tauri/src/i18n.rs`**
 
 ```rust
 //! Strings em pt-BR geradas pelo Rust (bandeja e validações).
@@ -2008,7 +2008,7 @@ pub fn err_unknown_status(status: &str) -> String {
 }
 ```
 
-- [ ] **Passo 3: `src-tauri/src/domain.rs`**
+- [x] **Passo 3: `src-tauri/src/domain.rs`**
 
 ```rust
 use std::collections::HashMap;
@@ -2318,7 +2318,7 @@ mod tests {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/store/schema_v1.sql`**
+- [x] **Passo 4: `src-tauri/src/store/schema_v1.sql`**
 
 ```sql
 CREATE TABLE accounts (
@@ -2403,7 +2403,7 @@ CREATE TABLE sync_state (
 );
 ```
 
-- [ ] **Passo 5: `src-tauri/src/store/mod.rs`**
+- [x] **Passo 5: `src-tauri/src/store/mod.rs`**
 
 ```rust
 mod accounts;
@@ -2444,7 +2444,7 @@ impl Store {
 }
 ```
 
-- [ ] **Passo 6: `src-tauri/src/store/accounts.rs`**
+- [x] **Passo 6: `src-tauri/src/store/accounts.rs`**
 
 ```rust
 use rusqlite::{params, OptionalExtension, Row};
@@ -2605,7 +2605,7 @@ impl Store {
 }
 ```
 
-- [ ] **Passo 7: `src-tauri/src/store/cache.rs`**
+- [x] **Passo 7: `src-tauri/src/store/cache.rs`**
 
 ```rust
 use std::collections::{HashMap, HashSet};
@@ -2819,7 +2819,7 @@ impl Store {
 }
 ```
 
-- [ ] **Passo 8: testes — `src-tauri/src/store/tests.rs`**
+- [x] **Passo 8: testes — `src-tauri/src/store/tests.rs`**
 
 ```rust
 use super::Store;
@@ -2980,7 +2980,7 @@ fn remove_account_deletes_its_cache() {
 }
 ```
 
-- [ ] **Passo 9: declarar módulos em `src-tauri/src/lib.rs`** (topo do arquivo)
+- [x] **Passo 9: declarar módulos em `src-tauri/src/lib.rs`** (topo do arquivo)
 
 ```rust
 pub mod clickup;
@@ -2989,12 +2989,12 @@ pub mod i18n;
 pub mod store;
 ```
 
-- [ ] **Passo 10: rodar**
+- [x] **Passo 10: rodar**
 
 Run: `cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: testes de `clickup`, `domain` e `store` PASS.
 
-- [ ] **Passo 11: commit**
+- [x] **Passo 11: commit**
 
 ```bash
 git add -A
@@ -3019,13 +3019,13 @@ git commit -m "feat(rust): tipos de domínio e cache SQLite"
   - síncronos: `snapshot() -> Snapshot`, `select_team(&str)`, `switch_account(i64)`, `remove_account(i64)`, `update_settings(&AccountSettings)`, `app_setting(&str) -> Option<String>`, `set_app_setting(&str, &str)`, `is_online() -> bool`
   - todos retornam `Result<_, AppError>` (exceto `now_ms`, `new`, `is_online`)
 
-- [ ] **Passo 1: dependência**
+- [x] **Passo 1: dependência**
 
 ```bash
 cargo add --manifest-path src-tauri/Cargo.toml keyring@3 --features apple-native,windows-native,sync-secret-service,crypto-rust
 ```
 
-- [ ] **Passo 2: `src-tauri/src/error.rs`**
+- [x] **Passo 2: `src-tauri/src/error.rs`**
 
 ```rust
 use serde::{Serialize, Serializer};
@@ -3057,7 +3057,7 @@ impl Serialize for AppError {
 }
 ```
 
-- [ ] **Passo 3: `src-tauri/src/secrets.rs`**
+- [x] **Passo 3: `src-tauri/src/secrets.rs`**
 
 ```rust
 use std::collections::HashMap;
@@ -3126,7 +3126,7 @@ impl SecretStore for MemorySecretStore {
 }
 ```
 
-- [ ] **Passo 4: testes que falham — `src-tauri/src/engine/tests.rs`**
+- [x] **Passo 4: testes que falham — `src-tauri/src/engine/tests.rs`**
 
 ```rust
 use serde_json::{json, Value};
@@ -3403,7 +3403,7 @@ async fn settings_and_account_removal() {
 }
 ```
 
-- [ ] **Passo 5: declarar módulos e ver falhar**
+- [x] **Passo 5: declarar módulos e ver falhar**
 
 Em `src-tauri/src/lib.rs`, a lista de módulos fica:
 
@@ -3422,7 +3422,7 @@ Crie `src-tauri/src/engine/mod.rs` só com `#[cfg(test)] mod tests;`.
 Run: `cargo test --manifest-path src-tauri/Cargo.toml engine`
 Esperado: erro de compilação `cannot find struct Engine`.
 
-- [ ] **Passo 6: implementar `src-tauri/src/engine/mod.rs`**
+- [x] **Passo 6: implementar `src-tauri/src/engine/mod.rs`**
 
 Regra importante: nunca segurar o `MutexGuard` do `Store` ou do `Runtime` através de um `.await` (o future precisa ser `Send` para rodar no runtime do Tauri). Por isso todo acesso é `self.store().metodo()?` numa única expressão, ou dentro de um bloco `{ }` que termina antes do próximo `.await`.
 
@@ -3783,16 +3783,16 @@ impl Engine {
 }
 ```
 
-- [ ] **Passo 7: rodar e ver passar**
+- [x] **Passo 7: rodar e ver passar**
 
 Run: `cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: todos PASS (clickup, domain, store, engine).
 
-- [ ] **Passo 8: conferir o cofre real (manual, Linux)**
+- [x] **Passo 8: conferir o cofre real (manual, Linux)**
 
 Os testes usam `MemorySecretStore`; o `KeyringStore` real é verificado de ponta a ponta na Tarefa 10 (login real e reabrir o app sem pedir token). Dentro do devcontainer o app fala com o Secret Service **do host** pelo socket do DBus montado (o `KeyringStore` real grava no seu cofre). Se o login falhar com "erro no cofre de senhas", confira no container se `secret-tool search service clickup-task-tracker` responde sem erro de conexão; se não responder, o socket `/run/user/1000/bus` não foi montado (ver Tarefa 0, Passo 2).
 
-- [ ] **Passo 9: commit**
+- [x] **Passo 9: commit**
 
 ```bash
 git add -A
@@ -3815,7 +3815,7 @@ git commit -m "feat(rust): engine de login, sincronização, timer e status"
     `get_snapshot()`, `login_with_token({ token })`, `select_team({ teamId })`, `switch_account({ accountId })`, `remove_account({ accountId })`, `sync_now()`, `start_timer({ taskId })`, `stop_timer()`, `resume_timer()`, `set_task_status({ taskId, status })`, `update_settings({ settings })`, `show_main_window()`. Erros chegam ao JS como string.
   - `app::notify::notify(&AppHandle)`; `app::windows::show_main(&AppHandle)`.
 
-- [ ] **Passo 1: `src-tauri/src/app/windows.rs`**
+- [x] **Passo 1: `src-tauri/src/app/windows.rs`**
 
 ```rust
 use tauri::{AppHandle, Manager};
@@ -3829,7 +3829,7 @@ pub fn show_main(app: &AppHandle) {
 }
 ```
 
-- [ ] **Passo 2: `src-tauri/src/app/notify.rs`**
+- [x] **Passo 2: `src-tauri/src/app/notify.rs`**
 
 ```rust
 use std::sync::Arc;
@@ -3850,7 +3850,7 @@ pub fn notify(app: &AppHandle) {
 }
 ```
 
-- [ ] **Passo 3: `src-tauri/src/app/commands.rs`**
+- [x] **Passo 3: `src-tauri/src/app/commands.rs`**
 
 ```rust
 use std::sync::Arc;
@@ -3949,7 +3949,7 @@ pub fn show_main_window(app: AppHandle) {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/app/loops.rs`**
+- [x] **Passo 4: `src-tauri/src/app/loops.rs`**
 
 ```rust
 use std::sync::Arc;
@@ -4017,7 +4017,7 @@ pub fn spawn(app: AppHandle) {
 }
 ```
 
-- [ ] **Passo 5: `src-tauri/src/app/mod.rs`**
+- [x] **Passo 5: `src-tauri/src/app/mod.rs`**
 
 ```rust
 pub mod commands;
@@ -4049,7 +4049,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-- [ ] **Passo 6: `src-tauri/src/lib.rs` completo**
+- [x] **Passo 6: `src-tauri/src/lib.rs` completo**
 
 ```rust
 mod app;
@@ -4085,12 +4085,12 @@ pub fn run() {
 }
 ```
 
-- [ ] **Passo 7: compilar e testar**
+- [x] **Passo 7: compilar e testar**
 
 Run: `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: sem avisos (se `clippy` não estiver instalado: `rustup component add clippy`); todos os testes PASS.
 
-- [ ] **Passo 8: conferir o IPC pelo console (manual)**
+- [x] **Passo 8: conferir o IPC pelo console (manual)**
 
 Run: `npm run tauri dev`. Na janela, abra o DevTools (botão direito → Inspecionar) e rode no console:
 
@@ -4100,7 +4100,7 @@ await window.__TAURI_INTERNALS__.invoke('get_snapshot')
 
 Esperado: objeto com `accounts: []`, `activeAccount: null`, `online: true`, `appSettings.shortcut: "Ctrl+Alt+T"`.
 
-- [ ] **Passo 9: commit**
+- [x] **Passo 9: commit**
 
 ```bash
 git add -A
@@ -4124,7 +4124,7 @@ git commit -m "feat(rust): comandos Tauri, evento snapshot e polling"
 
 Esta tarefa só cria peças; nada é renderizado ainda. Verificação: `tsc` e testes.
 
-- [ ] **Passo 1: `src/i18n/pt-BR.ts`**
+- [x] **Passo 1: `src/i18n/pt-BR.ts`**
 
 ```ts
 export const t = {
@@ -4239,7 +4239,7 @@ export const t = {
 } as const;
 ```
 
-- [ ] **Passo 2: `src/lib/api.ts`**
+- [x] **Passo 2: `src/lib/api.ts`**
 
 ```ts
 import { invoke } from '@tauri-apps/api/core';
@@ -4269,7 +4269,7 @@ export function onSnapshot(cb: (snapshot: Snapshot) => void): Promise<UnlistenFn
 
 (`set_shortcut` só passa a existir no Rust na Tarefa 11; nada o chama antes da Tarefa 12.)
 
-- [ ] **Passo 3: `src/hooks/useSnapshot.ts`**
+- [x] **Passo 3: `src/hooks/useSnapshot.ts`**
 
 ```ts
 import { useEffect, useState } from 'react';
@@ -4304,7 +4304,7 @@ export function useSnapshot(): Snapshot | null {
 }
 ```
 
-- [ ] **Passo 4: `src/hooks/useNow.ts`**
+- [x] **Passo 4: `src/hooks/useNow.ts`**
 
 ```ts
 import { useEffect, useState } from 'react';
@@ -4321,7 +4321,7 @@ export function useNow(intervalMs: number): number {
 }
 ```
 
-- [ ] **Passo 5: `src/components/IconButton.tsx`**
+- [x] **Passo 5: `src/components/IconButton.tsx`**
 
 ```tsx
 import { MaterialIcon } from './MaterialIcon';
@@ -4374,7 +4374,7 @@ export function IconButton({
 }
 ```
 
-- [ ] **Passo 6: `src/components/AppHeader.tsx`**
+- [x] **Passo 6: `src/components/AppHeader.tsx`**
 
 ```tsx
 import type { ReactNode } from 'react';
@@ -4419,7 +4419,7 @@ export function AppHeader({ title, statusLabel, tone = 'none', children }: AppHe
 }
 ```
 
-- [ ] **Passo 7: `src/components/Banner.tsx`**
+- [x] **Passo 7: `src/components/Banner.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -4467,7 +4467,7 @@ export function Banner({ tone, icon, message, onClose, action }: BannerProps) {
 }
 ```
 
-- [ ] **Passo 8: `src/components/Toggle.tsx`**
+- [x] **Passo 8: `src/components/Toggle.tsx`**
 
 ```tsx
 interface ToggleProps {
@@ -4498,7 +4498,7 @@ export function Toggle({ checked, onChange, label, hint, disabled }: ToggleProps
 }
 ```
 
-- [ ] **Passo 9: `src/components/GoalMeter.tsx`**
+- [x] **Passo 9: `src/components/GoalMeter.tsx`**
 
 ```tsx
 import { formatGoalHours, formatHm } from '../lib/timer';
@@ -4542,7 +4542,7 @@ export function GoalMeter({ icon, label, seconds, goalHours, iconClass, barClass
 }
 ```
 
-- [ ] **Passo 10: `src/components/TimerDock.tsx`**
+- [x] **Passo 10: `src/components/TimerDock.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -4636,7 +4636,7 @@ export function TimerDock({ task, running, seconds, totals, goals, canControl, o
 }
 ```
 
-- [ ] **Passo 11: `src/components/StatusMenu.tsx`**
+- [x] **Passo 11: `src/components/StatusMenu.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -4715,7 +4715,7 @@ export function StatusMenu({ current, options, open, disabled, onToggle, onSelec
 }
 ```
 
-- [ ] **Passo 12: `src/components/TaskCard.tsx`**
+- [x] **Passo 12: `src/components/TaskCard.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -4803,7 +4803,7 @@ export function TaskCard({
 }
 ```
 
-- [ ] **Passo 13: `src/components/TaskFilterBar.tsx`**
+- [x] **Passo 13: `src/components/TaskFilterBar.tsx`**
 
 ```tsx
 import { t } from '../i18n/pt-BR';
@@ -4920,12 +4920,12 @@ export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists,
 }
 ```
 
-- [ ] **Passo 14: verificar**
+- [x] **Passo 14: verificar**
 
 Run: `npm run lint && npm test`
 Esperado: sem erros de tipo; testes PASS.
 
-- [ ] **Passo 15: commit**
+- [x] **Passo 15: commit**
 
 ```bash
 git add -A
@@ -4944,7 +4944,7 @@ git commit -m "feat(front): i18n, ponte com o Rust e componentes da bandeja"
 - Consome: tudo da Tarefa 9.
 - Produz: `MainApp` (default export) com as views `tasks | accounts | settings | add-account`. O item `settings` mostra um botão desabilitado até a Tarefa 12.
 
-- [ ] **Passo 1: `src/views/LoginView.tsx`**
+- [x] **Passo 1: `src/views/LoginView.tsx`**
 
 ```tsx
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -5107,7 +5107,7 @@ export function LoginView({ onSubmit, onBack }: LoginViewProps) {
 }
 ```
 
-- [ ] **Passo 2: `src/views/TeamPickerView.tsx`**
+- [x] **Passo 2: `src/views/TeamPickerView.tsx`**
 
 ```tsx
 import { AppHeader } from '../components/AppHeader';
@@ -5149,7 +5149,7 @@ export function TeamPickerView({ teams, onPick }: TeamPickerViewProps) {
 }
 ```
 
-- [ ] **Passo 3: `src/views/AccountsView.tsx`**
+- [x] **Passo 3: `src/views/AccountsView.tsx`**
 
 ```tsx
 import { useState } from 'react';
@@ -5262,7 +5262,7 @@ export function AccountsView({ snapshot, run, onBack, onAddAccount }: AccountsVi
 }
 ```
 
-- [ ] **Passo 4: `src/views/TasksView.tsx`**
+- [x] **Passo 4: `src/views/TasksView.tsx`**
 
 ```tsx
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -5456,7 +5456,7 @@ export function TasksView({ snapshot, run, onOpenSettings, onOpenAccounts }: Tas
 
 O tempo de cada cartão é o total **de hoje** daquela tarefa; inclui o timer rodando, porque `totalsByTask` recebe `currentTimer` e `now`.
 
-- [ ] **Passo 5: `src/windows/MainApp.tsx`**
+- [x] **Passo 5: `src/windows/MainApp.tsx`**
 
 ```tsx
 import { useCallback, useState } from 'react';
@@ -5525,7 +5525,7 @@ export default function MainApp() {
 }
 ```
 
-- [ ] **Passo 6: `src/main.tsx`** — trocar as duas últimas importações/linhas:
+- [x] **Passo 6: `src/main.tsx`** — trocar as duas últimas importações/linhas:
 
 ```tsx
 import MainApp from './windows/MainApp.tsx';
@@ -5536,7 +5536,7 @@ createRoot(document.getElementById('root')!).render(<MainApp />);
 
 (As importações de fontes do topo continuam iguais; a linha `import App from './App.tsx';` sai.)
 
-- [ ] **Passo 7: remover o protótipo**
+- [x] **Passo 7: remover o protótipo**
 
 ```bash
 git rm src/App.tsx src/types.ts src/data/initialState.ts \
@@ -5546,7 +5546,7 @@ grep -rn "localStorage\|initialState\|GEMINI\|AI Studio\|PulseTray" src index.ht
 
 Esperado: `limpo`.
 
-- [ ] **Passo 8: TypeScript estrito** — em `tsconfig.json`, dentro de `compilerOptions`, adicionar:
+- [x] **Passo 8: TypeScript estrito** — em `tsconfig.json`, dentro de `compilerOptions`, adicionar:
 
 ```json
     "strict": true,
@@ -5558,7 +5558,7 @@ Esperado: `limpo`.
 Run: `npm run lint && npm test`
 Esperado: sem erros.
 
-- [ ] **Passo 9: verificação de ponta a ponta (manual, com conta real)**
+- [x] **Passo 9: verificação de ponta a ponta (manual, com conta real)**
 
 Run: `npm run tauri dev`
 
@@ -5575,7 +5575,7 @@ Run: `npm run tauri dev`
 11. Fechar e reabrir o app (`Ctrl+C` e `npm run tauri dev`) → entra direto, sem pedir token (cofre do SO funcionando).
 12. "Trocar conta" → adicionar uma segunda conta, alternar entre elas, remover uma (dois cliques).
 
-- [ ] **Passo 10: commit**
+- [x] **Passo 10: commit**
 
 ```bash
 git add -A

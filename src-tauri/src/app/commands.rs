@@ -105,3 +105,16 @@ pub fn update_settings(
 pub fn show_main_window(app: AppHandle) {
     super::windows::show_main(&app);
 }
+
+#[tauri::command]
+pub fn set_shortcut(app: AppHandle, engine: Eng<'_>, shortcut: String) -> Result<(), AppError> {
+    let shortcut = shortcut.trim().to_string();
+    let previous = engine.snapshot()?.app_settings.shortcut;
+    if let Err(e) = super::shortcut::register(&app, &shortcut) {
+        let _ = super::shortcut::register(&app, &previous);
+        return Err(e);
+    }
+    engine.set_app_setting(crate::domain::SHORTCUT_KEY, &shortcut)?;
+    notify(&app);
+    Ok(())
+}
