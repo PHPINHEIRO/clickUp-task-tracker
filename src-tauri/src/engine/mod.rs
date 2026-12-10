@@ -332,9 +332,9 @@ impl Engine {
                     self.track(Ok(()))?;
                     extra.push(space);
                 }
-                Err(
-                    e @ (ApiError::Unauthorized | ApiError::RateLimited | ApiError::Network(_)),
-                ) => {
+                // 401 aqui é "sem acesso a este space" (o ClickUp responde assim por recurso), não token
+                // inválido: não pode derrubar o refresh nem mostrar o aviso de login.
+                Err(e @ (ApiError::RateLimited | ApiError::Network(_))) => {
                     self.track::<()>(Err(e))?;
                 }
                 Err(_) => {}

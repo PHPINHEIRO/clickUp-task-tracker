@@ -613,3 +613,21 @@ async fn refresh_keeps_empty_space_name_when_space_lookup_fails() {
     assert_eq!(snap.tasks.len(), 2);
     assert!(snap.tasks.iter().all(|t| t.space_name.is_empty()));
 }
+
+#[tokio::test]
+async fn refresh_ignores_unauthorized_from_space_lookup() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_hidden_space_sync(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/space/s1"))
+        .respond_with(ResponseTemplate::new(401).set_body_string("no access to this space"))
+        .mount(&server)
+        .await;
+
+    e.refresh(false).await.unwrap();
+
+    let snap = e.snapshot().unwrap();
+    assert_eq!(snap.tasks.len(), 2);
+    assert!(snap.last_error.is_none());
+}
