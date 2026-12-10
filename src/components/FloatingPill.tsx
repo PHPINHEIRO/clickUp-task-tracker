@@ -1,3 +1,4 @@
+import { StopButton } from './StopButton';
 import { t } from '../i18n/pt-BR';
 import { formatTime } from '../lib/timer';
 
@@ -30,16 +31,7 @@ export function FloatingPill({ seconds, taskTitle, disabled, onPause, onOpenMain
             {formatTime(seconds)}
           </button>
         </div>
-        <button
-          type="button"
-          onClick={onPause}
-          disabled={disabled}
-          aria-label={t.pill.pause}
-          title={t.pill.pause}
-          className="inline-flex items-center justify-center w-6 h-6 p-0 rounded-full bg-[#E5484D] text-white border border-[#E5484D] hover:bg-[#CE3A40] hover:border-[#CE3A40] transition-colors duration-150 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <span className="block w-2.5 h-2.5 rounded-[3px] bg-white" aria-hidden="true" />
-        </button>
+        <StopButton size="xs" label={t.pill.pause} onClick={onPause} disabled={disabled} />
       </div>
     </div>
   );

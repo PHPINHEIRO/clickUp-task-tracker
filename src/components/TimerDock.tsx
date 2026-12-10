@@ -4,6 +4,7 @@ import { formatTime } from '../lib/timer';
 import type { Task } from '../lib/types';
 import { GoalMeter } from './GoalMeter';
 import { IconButton } from './IconButton';
+import { StopButton } from './StopButton';
 
 interface TimerDockProps {
   task: Task | null;
@@ -44,14 +45,11 @@ export function TimerDock({ task, running, seconds, totals, goals, canControl, o
             {task && (
               <div className="flex items-center gap-gutter-xs shrink-0">
                 <IconButton icon="open_in_new" label={t.dock.open} onClick={() => onOpen(task.url)} />
-                <IconButton
-                  icon={running ? 'pause' : 'play_arrow'}
-                  label={running ? t.dock.pause : t.dock.resume}
-                  variant={running ? 'primary' : 'default'}
-                  filled
-                  disabled={!canControl}
-                  onClick={onToggle}
-                />
+                {running ? (
+                  <StopButton label={t.dock.pause} disabled={!canControl} onClick={onToggle} />
+                ) : (
+                  <IconButton icon="play_arrow" label={t.dock.resume} disabled={!canControl} onClick={onToggle} />
+                )}
               </div>
             )}
           </div>

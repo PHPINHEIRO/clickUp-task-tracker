@@ -4,6 +4,7 @@ import type { Status, Task } from '../lib/types';
 import { IconButton } from './IconButton';
 import { MaterialIcon } from './MaterialIcon';
 import { StatusMenu } from './StatusMenu';
+import { StopButton } from './StopButton';
 
 interface TaskCardProps {
   task: Task;
@@ -67,15 +68,11 @@ export function TaskCard({
         />
         <div className="flex items-center gap-gutter-xs shrink-0">
           <IconButton icon="open_in_new" size="sm" label={t.tasks.open(task.name)} onClick={onOpen} />
-          <IconButton
-            icon={running ? 'pause' : 'play_arrow'}
-            size="sm"
-            label={running ? t.tasks.pause : t.tasks.start}
-            variant={running ? 'primary' : 'default'}
-            filled={running}
-            disabled={!canControl}
-            onClick={onToggleTimer}
-          />
+          {running ? (
+            <StopButton size="sm" label={t.tasks.pause} disabled={!canControl} onClick={onToggleTimer} />
+          ) : (
+            <IconButton icon="play_arrow" size="sm" label={t.tasks.start} disabled={!canControl} onClick={onToggleTimer} />
+          )}
         </div>
       </footer>
     </article>
