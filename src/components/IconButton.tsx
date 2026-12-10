@@ -32,7 +32,7 @@ export function IconButton({
   variant = 'default',
 }: IconButtonProps) {
   const dim = size === 'sm' ? 'w-8 h-8' : 'w-9 h-9';
-  const iconSize = size === 'sm' ? 'text-[14px]' : 'text-[16px]';
+  const iconSize = size === 'sm' ? 'text-[18px]' : 'text-[20px]';
   return (
     <button
       type="button"
