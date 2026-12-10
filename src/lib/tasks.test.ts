@@ -152,4 +152,12 @@ describe('facetOptions', () => {
       ],
     });
   });
+
+  it('dá nome de reserva a space e lista sem nome, para não aparecerem em branco', () => {
+    const tasks = [task('a', OPEN, { spaceId: '99', spaceName: '', listId: '7', listName: ' ' })];
+    expect(facetOptions(tasks)).toEqual({
+      spaces: [{ id: '99', name: 'Space 99' }],
+      lists: [{ id: '7', name: 'Lista 7', spaceId: '99' }],
+    });
+  });
 });

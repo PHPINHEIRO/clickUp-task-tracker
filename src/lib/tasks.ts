@@ -91,8 +91,9 @@ export function facetOptions(tasks: Task[]): {
   const spaces = new Map<string, FacetOption>();
   const lists = new Map<string, FacetOption & { spaceId: string }>();
   for (const t of tasks) {
-    spaces.set(t.spaceId, { id: t.spaceId, name: t.spaceName });
-    lists.set(t.listId, { id: t.listId, name: t.listName, spaceId: t.spaceId });
+    // Tarefas de spaces que a API de spaces não devolve (privados, de convidado) chegam sem nome.
+    spaces.set(t.spaceId, { id: t.spaceId, name: t.spaceName.trim() || `Space ${t.spaceId}` });
+    lists.set(t.listId, { id: t.listId, name: t.listName.trim() || `Lista ${t.listId}`, spaceId: t.spaceId });
   }
   const byName = (a: FacetOption, b: FacetOption) => a.name.localeCompare(b.name, 'pt-BR');
   return { spaces: [...spaces.values()].sort(byName), lists: [...lists.values()].sort(byName) };
