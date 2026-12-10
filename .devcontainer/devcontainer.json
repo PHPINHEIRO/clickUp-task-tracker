@@ -6,7 +6,7 @@
   "remoteUser": "dev",
   "updateRemoteUserUID": true,
   "initializeCommand": "xhost +SI:localuser:$USER || true",
-  "runArgs": ["--device=/dev/dri"],
+  "runArgs": ["--device=/dev/dri", "--ipc=host"],
   "containerEnv": {
     "DISPLAY": "${localEnv:DISPLAY}",
     "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
