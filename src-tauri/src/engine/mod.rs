@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, HashMap};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use tokio::sync::Notify;
@@ -29,9 +29,15 @@ pub fn now_ms() -> i64 {
 
 struct Runtime {
     online: bool,
-    syncing: bool,
+    /// Quantas chamadas a `refresh` estão em andamento ou esperando a atual (`syncing` = `> 0`).
+    refreshes: u32,
+    /// A busca em andamento é completa (`full`).
+    full_in_flight: bool,
     last_error: Option<String>,
 }
+
+/// Avisa a interface que o estado mudou (ex.: `syncing` ligou ou desligou).
+type ChangeHook = Box<dyn Fn() + Send + Sync>;
 
 struct Ctx {
     client: ClickUpClient,
@@ -48,7 +54,40 @@ pub struct Engine {
     tokens: Mutex<HashMap<i64, String>>,
     /// Serializa buscar+gravar o timer atual contra as ações de iniciar/parar.
     timer_lock: tokio::sync::Mutex<()>,
+    /// Uma sincronização por vez; as demais esperam e reaproveitam o resultado.
+    refresh_lock: tokio::sync::Mutex<()>,
+    on_change: OnceLock<ChangeHook>,
     pub wake: Notify,
+}
+
+/// Mantém `syncing` ligado enquanto houver `refresh` pendente, mesmo se o futuro for cancelado.
+struct SyncingGuard<'a>(&'a Engine);
+
+impl<'a> SyncingGuard<'a> {
+    fn new(engine: &'a Engine) -> Self {
+        let first = {
+            let mut rt = engine.runtime();
+            rt.refreshes += 1;
+            rt.refreshes == 1
+        };
+        if first {
+            engine.changed();
+        }
+        Self(engine)
+    }
+}
+
+impl Drop for SyncingGuard<'_> {
+    fn drop(&mut self) {
+        let last = {
+            let mut rt = self.0.runtime();
+            rt.refreshes -= 1;
+            rt.refreshes == 0
+        };
+        if last {
+            self.0.changed();
+        }
+    }
 }
 
 impl Engine {
@@ -59,11 +98,14 @@ impl Engine {
             base_url: base_url.to_string(),
             runtime: Mutex::new(Runtime {
                 online: true,
-                syncing: false,
+                refreshes: 0,
+                full_in_flight: false,
                 last_error: None,
             }),
             tokens: Mutex::new(HashMap::new()),
             timer_lock: tokio::sync::Mutex::new(()),
+            refresh_lock: tokio::sync::Mutex::new(()),
+            on_change: OnceLock::new(),
             wake: Notify::new(),
         }
     }
@@ -73,12 +115,40 @@ impl Engine {
         self.base_url = url.to_string();
     }
 
+    /// Registra o aviso de mudança de estado (chamado uma vez na inicialização).
+    pub fn set_on_change(&self, hook: impl Fn() + Send + Sync + 'static) {
+        let _ = self.on_change.set(Box::new(hook));
+    }
+
+    fn changed(&self) {
+        if let Some(hook) = self.on_change.get() {
+            hook();
+        }
+    }
+
+    // Um pânico com o lock preso não pode derrubar todos os comandos seguintes: o estado
+    // guardado aqui continua consistente (cada escrita é uma transação ou um campo simples).
     fn store(&self) -> MutexGuard<'_, Store> {
-        self.store.lock().expect("store envenenado")
+        self.store.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn runtime(&self) -> MutexGuard<'_, Runtime> {
-        self.runtime.lock().expect("runtime envenenado")
+        self.runtime.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn tokens(&self) -> MutexGuard<'_, HashMap<i64, String>> {
+        self.tokens.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Trava o store só se a conta ainda existir: uma busca em andamento não pode regravar
+    /// dados de uma conta removida enquanto ela esperava a rede.
+    fn live_store(&self, account_id: i64) -> Result<MutexGuard<'_, Store>, AppError> {
+        let store = self.store();
+        if store.account_exists(account_id)? {
+            Ok(store)
+        } else {
+            Err(AppError::NotLoggedIn)
+        }
     }
 
     fn client(&self, token: &str) -> ClickUpClient {
@@ -100,19 +170,11 @@ impl Engine {
     }
 
     fn token(&self, account_id: i64) -> Result<String, AppError> {
-        if let Some(token) = self
-            .tokens
-            .lock()
-            .expect("tokens envenenado")
-            .get(&account_id)
-        {
+        if let Some(token) = self.tokens().get(&account_id) {
             return Ok(token.clone());
         }
         let token = self.secrets.get(account_id)?.ok_or(AppError::NotLoggedIn)?;
-        self.tokens
-            .lock()
-            .expect("tokens envenenado")
-            .insert(account_id, token.clone());
+        self.tokens().insert(account_id, token.clone());
         Ok(token)
     }
 
@@ -135,7 +197,7 @@ impl Engine {
         match &result {
             Ok(_) => self.runtime().online = true,
             Err(ApiError::Network(_)) => self.runtime().online = false,
-            Err(ApiError::Unauthorized) => self.tokens.lock().expect("tokens envenenado").clear(),
+            Err(ApiError::Unauthorized) => self.tokens().clear(),
             Err(_) => {}
         }
         result.map_err(AppError::from)
@@ -164,10 +226,7 @@ impl Engine {
         let user = self.track(client.get_user().await)?;
         let teams = self.track(client.get_teams().await)?;
         self.secrets.set(user.id, token)?;
-        self.tokens
-            .lock()
-            .expect("tokens envenenado")
-            .remove(&user.id);
+        self.tokens().remove(&user.id);
         self.runtime().last_error = None;
 
         let store = self.store();
@@ -200,10 +259,7 @@ impl Engine {
 
     pub fn remove_account(&self, account_id: i64) -> Result<(), AppError> {
         self.secrets.delete(account_id)?;
-        self.tokens
-            .lock()
-            .expect("tokens envenenado")
-            .remove(&account_id);
+        self.tokens().remove(&account_id);
         let store = self.store();
         store.remove_account(account_id)?;
         if store.active_account()?.is_none() {
@@ -234,9 +290,22 @@ impl Engine {
 
     pub async fn refresh(&self, full: bool) -> Result<(), AppError> {
         let ctx = self.ctx()?;
-        self.runtime().syncing = true;
+        let _syncing = SyncingGuard::new(self);
+        // Já há uma busca em andamento: espera ela terminar e reaproveita o resultado
+        // (só refaz se esta pediu a busca completa e a anterior não era).
+        let _turn = match self.refresh_lock.try_lock() {
+            Ok(turn) => turn,
+            Err(_) => {
+                let covered = !full || self.runtime().full_in_flight;
+                let turn = self.refresh_lock.lock().await;
+                if covered {
+                    return Ok(());
+                }
+                turn
+            }
+        };
+        self.runtime().full_in_flight = full;
         let result = self.refresh_inner(&ctx, full).await;
-        self.runtime().syncing = false;
         self.record(&result);
         result
     }
@@ -285,14 +354,17 @@ impl Engine {
                     .unwrap_or_default();
             }
             let mapped: Vec<Status> = statuses.iter().map(Status::from).collect();
-            self.store()
-                .replace_list_statuses(ctx.account_id, list_id, &mapped)?;
+            self.live_store(ctx.account_id)?.replace_list_statuses(
+                ctx.account_id,
+                list_id,
+                &mapped,
+            )?;
         }
 
-        self.store()
+        self.live_store(ctx.account_id)?
             .replace_tasks(ctx.account_id, &ctx.team_id, &tasks)?;
         self.refresh_entries(ctx).await?;
-        self.store()
+        self.live_store(ctx.account_id)?
             .set_last_sync(ctx.account_id, &ctx.team_id, now_ms())?;
         Ok(())
     }
@@ -311,7 +383,7 @@ impl Engine {
                 .await,
         )?;
         let current = self.track(ctx.client.current_timer(&ctx.team_id).await)?;
-        let store = self.store();
+        let store = self.live_store(ctx.account_id)?;
         store.replace_time_entries(
             ctx.account_id,
             &ctx.team_id,
@@ -337,7 +409,7 @@ impl Engine {
         let _guard = self.timer_lock.lock().await;
         let current = self.track(ctx.client.current_timer(&ctx.team_id).await)?;
         let new = current.as_ref().map(CurrentTimer::from);
-        let store = self.store();
+        let store = self.live_store(ctx.account_id)?;
         let old = store.sync_state(ctx.account_id, &ctx.team_id)?.current;
         let changed = old.as_ref().map(|c| &c.entry_id) != new.as_ref().map(|c| &c.entry_id);
         if changed {
@@ -381,11 +453,22 @@ impl Engine {
 
     pub async fn resume(&self) -> Result<(), AppError> {
         let ctx = self.ctx()?;
-        let last = self
-            .store()
-            .sync_state(ctx.account_id, &ctx.team_id)?
-            .last_task_id
-            .ok_or_else(|| AppError::Invalid(t::ERR_NO_LAST_TASK.into()))?;
+        let last = {
+            let store = self.store();
+            let last = store
+                .sync_state(ctx.account_id, &ctx.team_id)?
+                .last_task_id
+                .ok_or_else(|| AppError::Invalid(t::ERR_NO_LAST_TASK.into()))?;
+            // Só retoma tarefa da lista do usuário (SPEC §5), nunca uma tarefa alheia ou sumida.
+            if !store
+                .tasks(ctx.account_id, &ctx.team_id)?
+                .iter()
+                .any(|t| t.id == last)
+            {
+                return Err(AppError::Invalid(t::ERR_NO_LAST_TASK.into()));
+            }
+            last
+        };
         self.start_timer(&last).await
     }
 
@@ -409,7 +492,7 @@ impl Engine {
                 .ok_or_else(|| AppError::Invalid(t::err_unknown_status(status)))?
         };
         self.track(ctx.client.update_task_status(task_id, &target.name).await)?;
-        self.store().update_task_status(
+        self.live_store(ctx.account_id)?.update_task_status(
             ctx.account_id,
             &ctx.team_id,
             task_id,
@@ -425,7 +508,7 @@ impl Engine {
         let store = self.store();
         let (online, syncing, last_error) = {
             let rt = self.runtime();
-            (rt.online, rt.syncing, rt.last_error.clone())
+            (rt.online, rt.refreshes > 0, rt.last_error.clone())
         };
         let active = store.active_account()?;
         let mut snap = Snapshot {
@@ -457,7 +540,9 @@ impl Engine {
                 snap.time_entries = store.time_entries(account.id, team)?;
                 let state = store.sync_state(account.id, team)?;
                 snap.current_timer = state.current;
-                snap.last_task_id = state.last_task_id;
+                snap.last_task_id = state
+                    .last_task_id
+                    .filter(|id| snap.tasks.iter().any(|t| &t.id == id));
                 snap.last_sync_at = state.last_sync_at;
             }
         }

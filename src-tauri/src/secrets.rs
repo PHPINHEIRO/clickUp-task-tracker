@@ -16,8 +16,7 @@ pub struct KeyringStore;
 
 impl KeyringStore {
     fn entry(account_id: i64) -> Result<keyring::Entry, AppError> {
-        keyring::Entry::new(SERVICE, &account_id.to_string())
-            .map_err(|e| AppError::Secret(e.to_string()))
+        keyring::Entry::new(SERVICE, &account_id.to_string()).map_err(AppError::secret)
     }
 }
 
@@ -26,20 +25,20 @@ impl SecretStore for KeyringStore {
         match Self::entry(account_id)?.get_password() {
             Ok(token) => Ok(Some(token)),
             Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(AppError::Secret(e.to_string())),
+            Err(e) => Err(AppError::secret(e)),
         }
     }
 
     fn set(&self, account_id: i64, token: &str) -> Result<(), AppError> {
         Self::entry(account_id)?
             .set_password(token)
-            .map_err(|e| AppError::Secret(e.to_string()))
+            .map_err(AppError::secret)
     }
 
     fn delete(&self, account_id: i64) -> Result<(), AppError> {
         match Self::entry(account_id)?.delete_credential() {
             Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(AppError::Secret(e.to_string())),
+            Err(e) => Err(AppError::secret(e)),
         }
     }
 }

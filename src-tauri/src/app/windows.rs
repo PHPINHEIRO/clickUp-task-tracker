@@ -14,9 +14,9 @@ pub fn show_main(app: &AppHandle) {
     }
 }
 
-/// Fechar a janela principal só a esconde; o app continua na bandeja.
+/// Fechar a principal ou a pill (Alt+F4) só esconde; o app continua na bandeja e `sync_pill` segue valendo.
 pub fn on_window_event(window: &Window, event: &WindowEvent) {
-    if window.label() == "main" {
+    if matches!(window.label(), "main" | "pill") {
         if let WindowEvent::CloseRequested { api, .. } = event {
             api.prevent_close();
             let _ = window.hide();

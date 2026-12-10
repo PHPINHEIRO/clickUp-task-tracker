@@ -77,6 +77,15 @@ impl Store {
         rows.collect()
     }
 
+    pub fn account_exists(&self, id: i64) -> rusqlite::Result<bool> {
+        self.conn
+            .query_row("SELECT 1 FROM accounts WHERE id = ?1", params![id], |_| {
+                Ok(())
+            })
+            .optional()
+            .map(|found| found.is_some())
+    }
+
     pub fn remove_account(&self, id: i64) -> rusqlite::Result<()> {
         let tx = self.conn.unchecked_transaction()?;
         for table in ACCOUNT_TABLES {

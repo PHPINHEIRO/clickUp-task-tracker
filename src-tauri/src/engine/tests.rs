@@ -419,3 +419,129 @@ async fn slow_poll_cannot_overwrite_timer_started_meanwhile() {
     started.unwrap();
     assert_eq!(e.snapshot().unwrap().current_timer.unwrap().entry_id, "e9");
 }
+
+/// Atrasa `/team/t1/task` para dar tempo de observar uma busca em andamento.
+async fn mount_slow_tasks(server: &MockServer, calls: u64) {
+    Mock::given(method("GET"))
+        .and(path("/team/t1/task"))
+        .respond_with(
+            ok(json!({ "tasks": [task("a", "a fazer", "open")], "last_page": true }))
+                .set_delay(std::time::Duration::from_millis(300)),
+        )
+        .expect(calls)
+        .mount(server)
+        .await;
+}
+
+#[tokio::test]
+async fn concurrent_refreshes_share_one_fetch_and_syncing_stays_on() {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_slow_tasks(&server, 1).await; // as 3 chamadas viram 1 só
+    mount_sync(&server).await;
+    mount_current(&server, Value::Null, None).await;
+    let changes = Arc::new(AtomicU32::new(0));
+    let counter = changes.clone();
+    e.set_on_change(move || {
+        counter.fetch_add(1, Ordering::SeqCst);
+    });
+
+    let (a, b, c, during) = tokio::join!(
+        e.refresh(false),
+        e.refresh(false),
+        e.refresh(false),
+        async {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            e.snapshot().unwrap().syncing
+        }
+    );
+    a.unwrap();
+    b.unwrap();
+    c.unwrap();
+    assert!(during, "syncing deve estar ligado durante a busca");
+    assert!(!e.snapshot().unwrap().syncing);
+    assert_eq!(
+        changes.load(Ordering::SeqCst),
+        2,
+        "avisa ao ligar e ao desligar"
+    );
+}
+
+#[tokio::test]
+async fn refresh_in_flight_cannot_write_rows_for_a_removed_account() {
+    use std::time::Duration;
+
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_slow_tasks(&server, 1).await;
+    mount_sync(&server).await;
+    mount_current(&server, Value::Null, None).await;
+
+    let (refreshed, removed) = tokio::join!(e.refresh(false), async {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        e.remove_account(42)
+    });
+    removed.unwrap();
+    assert!(matches!(refreshed, Err(AppError::NotLoggedIn)));
+    let store = e.store();
+    assert!(store.tasks(42, "t1").unwrap().is_empty());
+    assert!(store.time_entries(42, "t1").unwrap().is_empty());
+    assert!(store.list_statuses(42).unwrap().is_empty());
+    assert_eq!(store.sync_state(42, "t1").unwrap().last_sync_at, None);
+}
+
+#[tokio::test]
+async fn last_task_ignores_tasks_the_user_is_not_assigned_to() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_sync(&server).await;
+    mount_current(
+        &server,
+        json!({ "id": "e7", "task": { "id": "alheia" }, "start": "5000", "duration": "-10" }),
+        Some(1),
+    )
+    .await;
+    mount_current(&server, Value::Null, None).await;
+
+    e.refresh(false).await.unwrap();
+    e.refresh(false).await.unwrap(); // timer atual some: a tarefa alheia não vira "última"
+    assert_eq!(e.snapshot().unwrap().last_task_id, None);
+    assert!(matches!(e.resume().await, Err(AppError::Invalid(_))));
+}
+
+#[tokio::test]
+async fn poisoned_locks_do_not_break_later_calls() {
+    let server = MockServer::start().await;
+    let e = std::sync::Arc::new(logged_in(&server).await);
+    let e2 = e.clone();
+    let _ = std::thread::spawn(move || {
+        let _store = e2.store();
+        let _rt = e2.runtime();
+        panic!("falha com os locks presos");
+    })
+    .join();
+    assert!(e.snapshot().is_ok());
+    assert!(e.is_online());
+}
+
+#[test]
+fn user_facing_errors_are_pt_br_without_technical_detail() {
+    let db = AppError::from(rusqlite::Error::QueryReturnedNoRows);
+    assert_eq!(db.to_string(), "erro no banco de dados local");
+    assert_eq!(
+        AppError::secret("No matching entry found in secure storage").to_string(),
+        "erro no cofre de senhas do sistema"
+    );
+    assert_eq!(
+        AppError::from(ApiError::network("connection refused")).to_string(),
+        "sem conexão com o ClickUp"
+    );
+    assert_eq!(
+        AppError::from(ApiError::decode("expected value at line 1")).to_string(),
+        "resposta inesperada do ClickUp"
+    );
+}

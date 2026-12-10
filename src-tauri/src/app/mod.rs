@@ -22,6 +22,8 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let store = Store::open(&dir.join("cache.sqlite3"))?;
     let engine = Arc::new(Engine::new(store, Box::new(KeyringStore), DEFAULT_BASE_URL));
     app.manage(engine.clone());
+    let handle = app.handle().clone();
+    engine.set_on_change(move || notify::notify(&handle));
 
     tray::create(app)?;
 

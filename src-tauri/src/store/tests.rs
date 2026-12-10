@@ -160,6 +160,7 @@ fn time_entries_roundtrip() {
 #[test]
 fn clearing_current_timer_keeps_last_task() {
     let s = Store::in_memory().unwrap();
+    s.replace_tasks(1, "t1", &[task("a")]).unwrap();
     s.set_current_timer(1, "t1", Some(&timer("e1", "a")))
         .unwrap();
     assert_eq!(
@@ -172,6 +173,26 @@ fn clearing_current_timer_keeps_last_task() {
     assert_eq!(st.last_task_id.as_deref(), Some("a"));
     s.set_last_sync(1, "t1", 1234).unwrap();
     assert_eq!(s.sync_state(1, "t1").unwrap().last_sync_at, Some(1234));
+}
+
+#[test]
+fn last_task_is_only_recorded_for_cached_tasks() {
+    let s = Store::in_memory().unwrap();
+    s.replace_tasks(1, "t1", &[task("a")]).unwrap();
+    s.set_current_timer(1, "t1", Some(&timer("e1", "alheia")))
+        .unwrap();
+    assert_eq!(s.sync_state(1, "t1").unwrap().last_task_id, None);
+    s.set_current_timer(1, "t1", None).unwrap();
+    assert_eq!(s.sync_state(1, "t1").unwrap().last_task_id, None);
+    s.set_current_timer(1, "t1", Some(&timer("e2", "a")))
+        .unwrap();
+    s.set_current_timer(1, "t1", Some(&timer("e3", "alheia")))
+        .unwrap();
+    s.set_current_timer(1, "t1", None).unwrap();
+    assert_eq!(
+        s.sync_state(1, "t1").unwrap().last_task_id.as_deref(),
+        Some("a")
+    );
 }
 
 #[test]

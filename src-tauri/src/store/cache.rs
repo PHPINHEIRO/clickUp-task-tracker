@@ -195,7 +195,8 @@ impl Store {
         Ok(())
     }
 
-    /// Ao limpar o timer, a tarefa que estava rodando vira `last_task_id` (usada por "Retomar").
+    /// Ao limpar o timer, a tarefa que estava rodando vira `last_task_id` (usada por "Retomar"),
+    /// mas só se ela estiver nas tarefas do usuário (nunca uma tarefa alheia).
     pub fn set_current_timer(
         &self,
         account_id: i64,
@@ -206,12 +207,14 @@ impl Store {
         match timer {
             Some(t) => self.conn.execute(
                 "UPDATE sync_state SET current_entry_id = ?3, current_task_id = ?4, current_task_name = ?5,
-                   current_start = ?6, last_task_id = COALESCE(?4, last_task_id)
+                   current_start = ?6, last_task_id = CASE WHEN ?4 IN (SELECT id FROM tasks WHERE account_id = ?1 AND team_id = ?2)
+                     THEN ?4 ELSE last_task_id END
                  WHERE account_id = ?1 AND team_id = ?2",
                 params![account_id, team_id, t.entry_id, t.task_id, t.task_name, t.start],
             )?,
             None => self.conn.execute(
-                "UPDATE sync_state SET last_task_id = COALESCE(current_task_id, last_task_id),
+                "UPDATE sync_state SET last_task_id = CASE WHEN current_task_id IN (SELECT id FROM tasks WHERE account_id = ?1 AND team_id = ?2)
+                     THEN current_task_id ELSE last_task_id END,
                    current_entry_id = NULL, current_task_id = NULL, current_task_name = NULL, current_start = NULL
                  WHERE account_id = ?1 AND team_id = ?2",
                 params![account_id, team_id],

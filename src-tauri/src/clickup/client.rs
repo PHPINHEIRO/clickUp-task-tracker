@@ -77,10 +77,7 @@ impl ClickUpClient {
             if let Some(b) = &body {
                 req = req.json(b);
             }
-            let resp = req
-                .send()
-                .await
-                .map_err(|e| ApiError::Network(e.to_string()))?;
+            let resp = req.send().await.map_err(ApiError::network)?;
             let status = resp.status();
 
             if status == StatusCode::TOO_MANY_REQUESTS {
@@ -96,10 +93,7 @@ impl ClickUpClient {
                 return Err(ApiError::Unauthorized);
             }
 
-            let text = resp
-                .text()
-                .await
-                .map_err(|e| ApiError::Network(e.to_string()))?;
+            let text = resp.text().await.map_err(ApiError::network)?;
             if !status.is_success() {
                 return Err(ApiError::Http {
                     status: status.as_u16(),
@@ -111,7 +105,7 @@ impl ClickUpClient {
             } else {
                 text
             };
-            return serde_json::from_str(&text).map_err(|e| ApiError::Decode(e.to_string()));
+            return serde_json::from_str(&text).map_err(ApiError::decode);
         }
     }
 
@@ -219,7 +213,7 @@ impl ClickUpClient {
         match r.data {
             Some(v) if v.get("id").is_some() => serde_json::from_value(v)
                 .map(Some)
-                .map_err(|e| ApiError::Decode(e.to_string())),
+                .map_err(ApiError::decode),
             _ => Ok(None),
         }
     }
