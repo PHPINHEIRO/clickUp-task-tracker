@@ -34,7 +34,7 @@ export function AccountsView({ snapshot, run, onBack, onAddAccount }: AccountsVi
               options={snapshot.teams.map((team) => ({ value: team.id, label: team.name }))}
               onChange={(v) => run(() => api.selectTeam(v))}
             />
-          </label>
+          </div>
         )}
 
         <ul className="flex flex-col gap-gutter-sm">
