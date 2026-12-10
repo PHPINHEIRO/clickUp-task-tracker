@@ -19,7 +19,7 @@ export function Toggle({ checked, onChange, label, hint, disabled }: ToggleProps
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="w-5 h-5 accent-secondary cursor-pointer shrink-0 disabled:cursor-not-allowed"
+        className="w-4 h-4 accent-secondary cursor-pointer shrink-0 disabled:cursor-not-allowed"
       />
     </label>
   );
