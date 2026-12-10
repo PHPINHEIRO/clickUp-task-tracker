@@ -95,7 +95,7 @@ export const t = {
   },
   pill: {
     region: (name: string) => `Timer flutuante: ${name}`,
-    pause: 'Pausar',
+    pause: 'Parar',
     openMain: 'Abrir janela',
   },
 } as const;

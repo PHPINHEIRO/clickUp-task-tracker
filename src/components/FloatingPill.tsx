@@ -37,9 +37,9 @@ export function FloatingPill({ seconds, taskTitle, disabled, onPause, onOpenMain
           disabled={disabled}
           aria-label={t.pill.pause}
           title={t.pill.pause}
-          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-primary text-on-primary border border-primary hover:bg-primary-container transition-colors duration-150 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#DC2626] text-white border border-[#DC2626] hover:bg-[#B91C1C] hover:border-[#B91C1C] transition-colors duration-150 shrink-0 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
-          <MaterialIcon name="pause" className="text-[14px]" filled />
+          <MaterialIcon name="stop" className="text-[14px]" filled />
         </button>
       </div>
     </div>
