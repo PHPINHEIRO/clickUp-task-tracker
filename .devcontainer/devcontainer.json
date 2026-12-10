@@ -5,15 +5,17 @@
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind",
   "remoteUser": "dev",
   "updateRemoteUserUID": true,
-  "initializeCommand": "xhost +SI:localuser:$USER || true",
+  "initializeCommand": "xhost +SI:localuser:$USER || true; mkdir -p /tmp/clickup-tt-tray",
   "runArgs": ["--device=/dev/dri", "--ipc=host"],
   "containerEnv": {
     "DISPLAY": "${localEnv:DISPLAY}",
     "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
-    "WEBKIT_DISABLE_DMABUF_RENDERER": "1"
+    "WEBKIT_DISABLE_DMABUF_RENDERER": "1",
+    "TMPDIR": "/tmp/clickup-tt-tray"
   },
   "mounts": [
     "source=/tmp/.X11-unix,target=/tmp/.X11-unix,type=bind",
+    "source=/tmp/clickup-tt-tray,target=/tmp/clickup-tt-tray,type=bind",
     "source=${localEnv:XDG_RUNTIME_DIR}/bus,target=/run/user/1000/bus,type=bind",
     "source=clickup-tt-cargo,target=/usr/local/cargo/registry,type=volume",
     "source=clickup-tt-target,target=/workspace/src-tauri/target,type=volume",
