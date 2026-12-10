@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import type { Runner } from '../lib/types';
 import { AccountsView } from '../views/AccountsView';
 import { LoginView } from '../views/LoginView';
+import { SettingsView } from '../views/SettingsView';
 import { TasksView } from '../views/TasksView';
 import { TeamPickerView } from '../views/TeamPickerView';
 
@@ -51,8 +52,17 @@ export default function MainApp() {
         onAddAccount={() => setView('add-account')}
       />
     );
+  } else if (view === 'settings') {
+    content = <SettingsView snapshot={snapshot} run={run} onBack={() => setView('tasks')} />;
   } else {
-    content = <TasksView snapshot={snapshot} run={run} onOpenAccounts={() => setView('accounts')} />;
+    content = (
+      <TasksView
+        snapshot={snapshot}
+        run={run}
+        onOpenSettings={() => setView('settings')}
+        onOpenAccounts={() => setView('accounts')}
+      />
+    );
   }
 
   return (
