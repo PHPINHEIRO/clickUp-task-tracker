@@ -6,16 +6,6 @@ export const t = {
   login: {
     title: 'Conectar ao ClickUp',
     intro: 'Cole seu token pessoal para sincronizar tarefas, controlar o timer e mudar status direto da bandeja.',
-    oauthTitle: 'Login com OAuth2',
-    oauthDesc: 'Autorização pelo navegador. Chega em uma próxima versão.',
-    oauthBadge: 'Em breve',
-    oauthButton: 'Conectar com ClickUp',
-    permissions: [
-      'Ler tarefas atribuídas a você',
-      'Iniciar e pausar o timer',
-      'Mudar o status sem abrir o navegador',
-    ],
-    divider: 'USE UM TOKEN PESSOAL',
     tokenLabel: 'Personal API Token',
     show: 'Mostrar',
     hide: 'Ocultar',

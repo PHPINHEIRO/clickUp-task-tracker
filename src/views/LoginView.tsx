@@ -50,42 +50,6 @@ export function LoginView({ onSubmit, onBack }: LoginViewProps) {
           <p className="font-body text-body-md text-on-surface-variant text-pretty">{t.login.intro}</p>
         </section>
 
-        <section aria-label={t.login.oauthTitle}>
-          <article className="w-full p-gutter-lg bg-surface-container-lowest rounded-md border border-outline-variant flex flex-col gap-gutter-md opacity-70">
-            <div className="flex items-start justify-between gap-gutter-sm">
-              <div className="flex flex-col gap-gutter-xs">
-                <h2 className="font-title text-title-md text-on-surface">{t.login.oauthTitle}</h2>
-                <p className="font-body text-body-sm text-on-surface-variant">{t.login.oauthDesc}</p>
-              </div>
-              <span className="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-tertiary-container text-on-tertiary-container shrink-0 whitespace-nowrap">
-                {t.login.oauthBadge}
-              </span>
-            </div>
-            <ul className="flex flex-col gap-gutter-xs text-on-surface-variant">
-              {t.login.permissions.map((p) => (
-                <li key={p} className="flex items-center gap-gutter-sm">
-                  <MaterialIcon name="check_circle" className="text-[18px] text-secondary shrink-0" />
-                  <span className="font-body text-body-sm">{p}</span>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              disabled
-              className="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md bg-primary text-on-primary rounded-full font-label text-label-lg border border-primary opacity-50 cursor-not-allowed whitespace-nowrap"
-            >
-              <MaterialIcon name="login" className="text-[18px]" />
-              <span>{t.login.oauthButton}</span>
-            </button>
-          </article>
-        </section>
-
-        <div className="flex items-center gap-gutter-md">
-          <div className="h-px flex-1 bg-outline-variant" />
-          <span className="font-mono text-mono-sm text-on-surface-variant whitespace-nowrap">{t.login.divider}</span>
-          <div className="h-px flex-1 bg-outline-variant" />
-        </div>
-
         <section aria-label={t.login.tokenLabel}>
           <div className="conic-ring rounded-md">
             <form
