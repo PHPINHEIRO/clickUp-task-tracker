@@ -43,7 +43,7 @@ export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists,
   const set = (patch: Partial<TaskFilters>) => onChange({ ...filters, ...patch });
 
   return (
-    <section aria-label={t.tasks.title} className="flex flex-col gap-gutter-sm">
+    <section aria-label={t.tasks.title} className="flex flex-col gap-gutter-md">
       <div className="flex items-center justify-between gap-gutter-sm">
         <h2 className="font-label text-label-lg text-on-surface">{t.tasks.title}</h2>
         <span className="font-mono text-mono-sm tabular-nums text-on-surface-variant">{t.tasks.count(count)}</span>
