@@ -1,20 +1,5 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# clickUp-task-tracker
 
-# Run and deploy your AI Studio app
+App de bandeja (Tauri v2) para acompanhar tarefas do ClickUp, controlar o timer e ver horas do dia, da semana e do mês.
 
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/565cb7a3-b483-4533-b9a4-378cd7b506b5
-
-## Run Locally
-
-**Prerequisites:**  Node.js
-
-
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Especificação: [docs/SPEC.md](docs/SPEC.md). Plano: [docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md](docs/superpowers/plans/2026-12-10-clickup-task-tracker-v1.md).

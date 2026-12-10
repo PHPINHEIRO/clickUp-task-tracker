@@ -1,6 +1,0 @@
-{
-  "name": "PulseTray — ClickUp Time Tracker",
-  "description": "Sistema de acompanhamento de tarefas e cronômetro para ClickUp com bandeja do sistema e pill flutuante.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
