@@ -11,7 +11,11 @@ import '@fontsource/sometype-mono/500.css';
 import '@fontsource/sometype-mono/600.css';
 import 'material-symbols/outlined.css';
 import { createRoot } from 'react-dom/client';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import MainApp from './windows/MainApp.tsx';
+import PillApp from './windows/PillApp.tsx';
 import './index.css';
 
-createRoot(document.getElementById('root')!).render(<MainApp />);
+const isPill = getCurrentWindow().label === 'pill';
+
+createRoot(document.getElementById('root')!).render(isPill ? <PillApp /> : <MainApp />);

@@ -21,6 +21,21 @@
         "minHeight": 520,
         "visible": false,
         "center": true
+      },
+      {
+        "label": "pill",
+        "title": "Timer",
+        "url": "index.html",
+        "width": 232,
+        "height": 60,
+        "decorations": false,
+        "transparent": true,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "resizable": false,
+        "shadow": false,
+        "focus": false,
+        "visible": false
       }
     ],
     "security": {

@@ -11,6 +11,7 @@ pub fn notify(app: &AppHandle) {
         Ok(snapshot) => {
             let _ = app.emit("snapshot", &snapshot);
             super::tray::refresh(app, &snapshot);
+            super::windows::sync_pill(app, &snapshot);
         }
         Err(e) => eprintln!("snapshot: {e}"),
     }
