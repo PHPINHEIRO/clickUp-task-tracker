@@ -163,3 +163,9 @@ html.dark {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+html.pill-window,
+html.pill-window body,
+html.pill-window #root {
+  background: transparent !important;
+}

@@ -18,4 +18,10 @@ import './index.css';
 
 const isPill = getCurrentWindow().label === 'pill';
 
+// Pill: fundo transparente já antes do primeiro render, para não piscar um retângulo opaco.
+if (isPill) {
+  document.documentElement.classList.add('pill-window');
+  document.body.classList.remove('bg-surface');
+}
+
 createRoot(document.getElementById('root')!).render(isPill ? <PillApp /> : <MainApp />);
