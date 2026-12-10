@@ -14,7 +14,7 @@ Valem para todas as tarefas.
 
 - Plataformas: Linux (`.AppImage`, `.deb`), Windows (`.exe` NSIS, `.msi`), macOS (`.dmg` universal).
 - **Ambiente isolado em Docker.** Rust, Node e as bibliotecas de sistema do Tauri **não** são instalados no host. Todo comando de `npm`, `cargo`, `npx tauri` etc. deste plano roda **dentro do devcontainer** (`.devcontainer/`). Quem executa o plano fora do container usa `devcontainer exec --workspace-folder . <comando>` (CLI dos devcontainers) ou um terminal aberto no container.
-- **Duas imagens, dois propósitos.** `.devcontainer/Dockerfile` (desenvolvimento): toolchain completa + tudo o que os testes e a verificação manual usam (Xvfb, DBus, Secret Service, `secret-tool`, clippy, rustfmt). `Dockerfile.release` (build de release Linux): só o necessário para compilar e empacotar, sem ferramentas de teste. As `dev-dependencies` do Cargo (wiremock etc.) não entram no `tauri build` por natureza.
+- **Duas imagens, dois propósitos.** `.devcontainer/Dockerfile` (desenvolvimento): toolchain completa + tudo o que os testes e a verificação manual usam (Xvfb, DBus, Secret Service, `secret-tool`, clippy, rustfmt). `Dockerfile.release` (build de release Linux): só o necessário para compilar e empacotar, sem ferramentas de teste. As `dev-dependencies` do Cargo (wiremock etc.) não entram no `tauri build` por natureza, e o npm do release usa `npm ci --omit=dev` (ver Tarefa 0, Passo 4).
 - A imagem de release só gera os pacotes Linux. Windows (`.exe`, `.msi`) e macOS (`.dmg`) não compilam em container Linux e continuam em runners nativos do GitHub Actions (Tarefa 14).
 - Idioma da UI: pt-BR. Strings do frontend em `src/i18n/pt-BR.ts`; strings visíveis geradas pelo Rust (bandeja, erros de validação) em `src-tauri/src/i18n.rs`. As mensagens de `AppError` ficam nos atributos `#[error]` de `src-tauri/src/error.rs`, também em pt-BR.
 - Autenticação v1: só Personal API Token (`pk_...`). Botão OAuth aparece desabilitado com "Em breve".
@@ -199,7 +199,7 @@ design
 
 - [ ] **Passo 4: `Dockerfile.release` (só o necessário para compilar e empacotar o Linux)**
 
-Sem Xvfb, DBus, Secret Service, `git`, clippy ou rustfmt. O `cargo`/`tauri build` não compila `dev-dependencies`. O `vitest` é uma `devDependency` do npm, instalada junto com o Vite (que o build precisa) mas nunca executada. A chave de assinatura entra como *secret* do BuildKit: não fica em camada da imagem nem em `ENV`.
+Sem Xvfb, DBus, Secret Service, `git`, clippy ou rustfmt. O `cargo`/`tauri build` não compila `dev-dependencies`. As ferramentas de teste do npm ficam fora: o `npm ci --omit=dev` só instala `dependencies`, e a regra do projeto é que **tudo o que o build precisa fica em `dependencies`** (vite, plugins, tailwindcss, `@tauri-apps/cli`) e `devDependencies` guarda só o que não faz parte do build (vitest, typescript, `@types/*`). A chave de assinatura entra como *secret* do BuildKit: não fica em camada da imagem nem em `ENV`.
 
 ```dockerfile
 # syntax=docker/dockerfile:1.7
@@ -231,7 +231,7 @@ WORKDIR /app
 
 # Dependências do npm primeiro, para aproveitar o cache de camadas.
 COPY package.json package-lock.json ./
-RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund
 
 COPY . .
 
@@ -335,6 +335,7 @@ npm pkg set scripts.dev="vite" scripts.build="vite build" scripts.lint="tsc --no
 npm pkg delete scripts.clean
 npm i @fontsource/inter @fontsource/plus-jakarta-sans @fontsource/sometype-mono material-symbols
 npm i -D vitest
+npm i tailwindcss   # o build precisa dele: sai de devDependencies e vai para dependencies
 ls node_modules/@fontsource/sometype-mono/500.css node_modules/material-symbols/outlined.css
 ```
 
@@ -549,7 +550,7 @@ git commit -m "chore: limpa resquícios do AI Studio, fontes locais e Vitest"
 
 ```bash
 npm i @tauri-apps/api@^2 @tauri-apps/plugin-opener@^2
-npm i -D @tauri-apps/cli@^2
+npm i @tauri-apps/cli@^2   # sem -D: o build de release (npm ci --omit=dev) precisa da CLI
 npx tauri init --ci \
   --app-name clickUp-task-tracker \
   --window-title clickUp-task-tracker \
@@ -6542,7 +6543,7 @@ jobs:
         if: matrix.platform != 'ubuntu-22.04'
         with:
           workspaces: src-tauri
-      - run: npm ci
+      - run: npm ci --omit=dev
         if: matrix.platform != 'ubuntu-22.04'
       - uses: tauri-apps/tauri-action@v0
         env:
