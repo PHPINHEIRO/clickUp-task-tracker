@@ -227,3 +227,35 @@ async fn time_entries_send_range_in_ms() {
     assert_eq!(entries[0].end, Some(180));
     assert_eq!(entries[0].duration, 60);
 }
+
+#[tokio::test]
+async fn get_space_parses_name_and_statuses() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/space/5109150"))
+        .and(header("Authorization", "pk_test"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "id": "5109150", "name": "Privado",
+            "statuses": [{ "status": "a fazer", "type": "open", "orderindex": 0, "color": "#d3d3d3" }]
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let space = client(&server).get_space("5109150").await.unwrap();
+    assert_eq!(space.name, "Privado");
+    assert_eq!(space.statuses.len(), 1);
+}
+
+#[tokio::test]
+async fn get_space_not_found_is_http_error() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/space/9"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("nope"))
+        .mount(&server)
+        .await;
+
+    let err = client(&server).get_space("9").await.unwrap_err();
+    assert!(matches!(err, ApiError::Http { status: 404, .. }));
+}

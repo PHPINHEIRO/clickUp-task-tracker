@@ -545,3 +545,71 @@ fn user_facing_errors_are_pt_br_without_technical_detail() {
         "resposta inesperada do ClickUp"
     );
 }
+
+async fn mount_hidden_space_sync(server: &MockServer) {
+    Mock::given(method("GET"))
+        .and(path("/team/t1/space"))
+        .respond_with(ok(json!({ "spaces": [] })))
+        .mount(server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/task"))
+        .respond_with(ok(json!({
+            "tasks": [task("a", "a fazer", "open"), task("b", "a fazer", "open")],
+            "last_page": true
+        })))
+        .mount(server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/list/l1"))
+        .respond_with(ok(json!({ "id": "l1", "statuses": [] })))
+        .mount(server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/team/t1/time_entries"))
+        .respond_with(ok(json!({ "data": [] })))
+        .mount(server)
+        .await;
+    mount_current(server, Value::Null, None).await;
+}
+
+#[tokio::test]
+async fn refresh_resolves_space_missing_from_listing_once() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_hidden_space_sync(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/space/s1"))
+        .respond_with(ok(json!({
+            "id": "s1", "name": "Privado",
+            "statuses": [{ "status": "aberto", "type": "open", "orderindex": 0, "color": "#d3d3d3" }]
+        })))
+        .expect(1) // duas tarefas no mesmo space: uma única busca
+        .mount(&server)
+        .await;
+
+    e.refresh(false).await.unwrap();
+
+    let snap = e.snapshot().unwrap();
+    assert_eq!(snap.tasks.len(), 2);
+    assert!(snap.tasks.iter().all(|t| t.space_name == "Privado"));
+    assert_eq!(snap.list_statuses["l1"].len(), 1);
+}
+
+#[tokio::test]
+async fn refresh_keeps_empty_space_name_when_space_lookup_fails() {
+    let server = MockServer::start().await;
+    let e = logged_in(&server).await;
+    mount_hidden_space_sync(&server).await;
+    Mock::given(method("GET"))
+        .and(path("/space/s1"))
+        .respond_with(ResponseTemplate::new(404).set_body_string("nope"))
+        .mount(&server)
+        .await;
+
+    e.refresh(false).await.unwrap();
+
+    let snap = e.snapshot().unwrap();
+    assert_eq!(snap.tasks.len(), 2);
+    assert!(snap.tasks.iter().all(|t| t.space_name.is_empty()));
+}

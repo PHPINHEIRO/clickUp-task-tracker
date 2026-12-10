@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -311,12 +311,36 @@ impl Engine {
     }
 
     async fn refresh_inner(&self, ctx: &Ctx, full: bool) -> Result<(), AppError> {
-        let spaces = self.track(ctx.client.get_spaces(&ctx.team_id).await)?;
+        let mut spaces = self.track(ctx.client.get_spaces(&ctx.team_id).await)?;
         let api_tasks = self.track(
             ctx.client
                 .get_assigned_tasks(&ctx.team_id, ctx.account_id)
                 .await,
         )?;
+
+        // A listagem omite alguns spaces (privados, de convidado, arquivados): busca cada um
+        // dos ausentes uma única vez. Falha que não seja de sessão/limite/rede só deixa o nome vazio.
+        let missing: BTreeSet<&str> = api_tasks
+            .iter()
+            .map(|t| t.space.id.as_str())
+            .filter(|id| !spaces.iter().any(|s| s.id == *id))
+            .collect();
+        let mut extra = Vec::new();
+        for id in missing {
+            match ctx.client.get_space(id).await {
+                Ok(space) => {
+                    self.track(Ok(()))?;
+                    extra.push(space);
+                }
+                Err(
+                    e @ (ApiError::Unauthorized | ApiError::RateLimited | ApiError::Network(_)),
+                ) => {
+                    self.track::<()>(Err(e))?;
+                }
+                Err(_) => {}
+            }
+        }
+        spaces.extend(extra);
 
         let space_names: HashMap<&str, &str> = spaces
             .iter()

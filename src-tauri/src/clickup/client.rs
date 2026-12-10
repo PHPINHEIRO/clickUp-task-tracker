@@ -127,6 +127,11 @@ impl ClickUpClient {
         Ok(r.spaces)
     }
 
+    pub async fn get_space(&self, space_id: &str) -> Result<ApiSpace, ApiError> {
+        self.request(Method::GET, &format!("/space/{space_id}"), &[], None)
+            .await
+    }
+
     pub async fn get_assigned_tasks(
         &self,
         team_id: &str,
