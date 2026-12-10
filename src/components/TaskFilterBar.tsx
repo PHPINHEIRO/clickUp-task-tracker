@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { t } from '../i18n/pt-BR';
 import type { FacetOption, StatusOption, TaskFilters } from '../lib/tasks';
+import { Checkbox } from './Checkbox';
 import { MaterialIcon } from './MaterialIcon';
 import { Select } from './Select';
 
@@ -103,15 +104,12 @@ export function TaskFilterBar({ filters, onChange, statusOptions, spaces, lists,
         />
       </div>
 
-      <label className="inline-flex items-center gap-gutter-xs font-body text-body-sm text-on-surface-variant cursor-pointer self-start">
-        <input
-          type="checkbox"
-          checked={filters.showClosed}
-          onChange={(e) => set({ showClosed: e.target.checked })}
-          className="accent-secondary"
-        />
-        {t.tasks.showClosed}
-      </label>
+      <Checkbox
+        className="self-start"
+        checked={filters.showClosed}
+        onChange={(v) => set({ showClosed: v })}
+        label={t.tasks.showClosed}
+      />
     </section>
   );
 }
