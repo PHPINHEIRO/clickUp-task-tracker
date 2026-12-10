@@ -9,7 +9,6 @@ import '@fontsource/plus-jakarta-sans/800.css';
 import '@fontsource/sometype-mono/400.css';
 import '@fontsource/sometype-mono/500.css';
 import '@fontsource/sometype-mono/600.css';
-import 'material-symbols/outlined.css';
 import { createRoot } from 'react-dom/client';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import MainApp from './windows/MainApp.tsx';
