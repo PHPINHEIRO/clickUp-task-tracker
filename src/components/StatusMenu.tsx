@@ -45,7 +45,7 @@ export function StatusMenu({ current, options, open, disabled, onToggle, onSelec
       {open && (
         <div
           role="menu"
-          className="absolute left-0 bottom-full mb-1 z-30 w-52 max-h-64 overflow-y-auto bg-surface-container-lowest rounded-md border border-outline-variant p-gutter-xs flex flex-col gap-gutter-xs shadow-xl"
+          className="absolute left-0 top-full mt-1 z-30 w-52 max-h-64 overflow-y-auto bg-surface-container-lowest rounded-md border border-outline-variant p-gutter-xs flex flex-col gap-gutter-xs shadow-xl"
         >
           {options.map((opt) => (
             <button
