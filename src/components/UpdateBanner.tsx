@@ -7,6 +7,7 @@ import { Banner } from './Banner';
 export function UpdateBanner() {
   const [update, setUpdate] = useState<Update | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     check()
@@ -18,17 +19,21 @@ export function UpdateBanner() {
 
   return (
     <Banner
-      tone="info"
-      icon="system_update"
-      message={t.update.available(update.version)}
+      tone={failed ? 'error' : 'info'}
+      icon={failed ? 'error' : 'system_update'}
+      message={failed ? t.update.failed : t.update.available(update.version)}
       action={{
         label: busy ? t.update.installing : t.update.install,
         disabled: busy,
         onClick: async () => {
           setBusy(true);
+          setFailed(false);
           try {
             await update.downloadAndInstall();
             await relaunch();
+          } catch (e) {
+            console.error('update', e);
+            setFailed(true);
           } finally {
             setBusy(false);
           }

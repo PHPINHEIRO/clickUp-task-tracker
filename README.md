@@ -12,7 +12,7 @@ Baixe o arquivo do seu sistema na página de [Releases](https://github.com/PHPIN
 | Windows | `.exe` (instalador) ou `.msi` |
 | macOS | `.dmg` (Intel e Apple Silicon) |
 
-Os instaladores ainda não são assinados. Na primeira abertura:
+Os instaladores ainda não são assinados (e o app do macOS não é notarizado). Na primeira abertura:
 
 - **Windows:** o SmartScreen mostra "O Windows protegeu o computador". Clique em **Mais informações → Executar mesmo assim**.
 - **macOS:** o sistema diz que o app não pode ser aberto. Vá em **Ajustes do Sistema → Privacidade e Segurança → Abrir mesmo assim**, ou rode no Terminal:
@@ -69,10 +69,18 @@ TAURI_SIGNING_PRIVATE_KEY_PASSWORD='<sua senha>' \
 
 Os pacotes (`.AppImage`, `.deb` e `.sig`) saem em `src-tauri/target/release/bundle/`. Isso é só para teste local; as releases oficiais (todos os sistemas) saem do GitHub Actions.
 
+### Build local sem a chave do updater
+
+`createUpdaterArtifacts` está ligado em `tauri.conf.json`, então um `npm run tauri build` sem `TAURI_SIGNING_PRIVATE_KEY` falha ao assinar os artefatos do updater. Para só testar o instalador localmente, desligue-o por linha de comando (sem editar o arquivo):
+
+```bash
+npm run tauri build -- --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
 ## Publicar uma versão
 
 1. Atualize `version` no `package.json` e no `src-tauri/Cargo.toml`.
-2. `git tag v0.2.0 && git push origin v0.2.0`.
-3. O workflow **Release** gera os instaladores e o `latest.json` do auto-update (runners nativos de Linux, Windows e macOS).
+2. `git tag v0.2.0 && git push origin v0.2.0`. A tag precisa ser `v` + a versão do `package.json` (igual à do `Cargo.toml`).
+3. O workflow **Release** roda lint e testes, confere a tag e só então gera os instaladores e o `latest.json` do auto-update (runners nativos de Linux, Windows e macOS).
 
 O auto-update consulta `releases/latest/download/latest.json`. Enquanto o repositório for privado, esse arquivo não é acessível sem login e o app não encontra atualizações. Para ativar, torne as releases públicas (repo público ou um repositório público só de releases, trocando o endpoint em `src-tauri/tauri.conf.json`).

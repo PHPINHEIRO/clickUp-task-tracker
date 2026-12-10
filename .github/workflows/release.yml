@@ -8,7 +8,41 @@ permissions:
   contents: write
 
 jobs:
+  verify:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag confere com a versão do app
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          pkg=$(node -p "require('./package.json').version")
+          crate=$(sed -n 's/^version = "\(.*\)"/\1/p' src-tauri/Cargo.toml | head -1)
+          echo "tag=$TAG package.json=$pkg Cargo.toml=$crate"
+          if [ "$TAG" != "v$pkg" ] || [ "$pkg" != "$crate" ]; then
+            echo "::error::A tag ($TAG) precisa ser v + a versão do package.json ($pkg), igual à do Cargo.toml ($crate)."
+            exit 1
+          fi
+      - name: Dependências do Tauri
+        run: |
+          sudo apt-get update
+          xargs -a scripts/tauri-apt-deps.txt sudo apt-get install -y
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build # o generate_context! exige ../dist
+      - run: cargo test --manifest-path src-tauri/Cargo.toml
+
   build:
+    needs: verify
     strategy:
       fail-fast: false
       matrix:

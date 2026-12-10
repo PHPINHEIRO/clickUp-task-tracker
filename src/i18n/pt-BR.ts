@@ -101,6 +101,7 @@ export const t = {
     available: (v: string) => `Versão ${v} disponível`,
     install: 'Atualizar e reiniciar',
     installing: 'Atualizando…',
+    failed: 'Não foi possível atualizar. Tente de novo mais tarde.',
   },
   pill: {
     region: (name: string) => `Timer flutuante: ${name}`,

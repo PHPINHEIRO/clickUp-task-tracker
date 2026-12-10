@@ -5,5 +5,7 @@ src-tauri/target
 src-tauri/gen
 docs
 design
+.superpowers
+.devcontainer
 *.log
 .env*
