@@ -1,6 +1,9 @@
 pub mod clickup;
 pub mod domain;
+pub mod engine;
+pub mod error;
 pub mod i18n;
+pub mod secrets;
 pub mod store;
 
 use tauri::Manager;
