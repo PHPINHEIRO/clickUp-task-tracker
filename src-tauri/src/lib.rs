@@ -1,4 +1,7 @@
 pub mod clickup;
+pub mod domain;
+pub mod i18n;
+pub mod store;
 
 use tauri::Manager;
 
