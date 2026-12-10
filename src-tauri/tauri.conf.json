@@ -45,7 +45,14 @@
   "bundle": {
     "active": true,
     "createUpdaterArtifacts": true,
-    "targets": ["appimage", "deb", "nsis", "msi", "dmg", "app"],
+    "targets": [
+      "appimage",
+      "deb",
+      "nsis",
+      "msi",
+      "dmg",
+      "app"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -56,11 +63,13 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "COLE_AQUI_O_CONTEUDO_DE_clickup-task-tracker.key.pub",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJDNTFGMDIyMTNBRTA5QjAKUldTd0NhNFRJdkJSdkErRnRjZDcyck5ya2RpZCs0TmR3LzJ5QTRHbmFGWGJPekdCVDlIMVhhV3cK%",
       "endpoints": [
         "https://github.com/PHPINHEIRO/clickUp-task-tracker/releases/latest/download/latest.json"
       ],
-      "windows": { "installMode": "passive" }
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }
