@@ -1938,7 +1938,7 @@ impl ClickUpClient {
 Run: `cargo test --manifest-path src-tauri/Cargo.toml clickup`
 Esperado: 10 testes PASS. Avisos de "unused" são esperados até a Tarefa 7.
 
-- [x] **Passo 10: conferir dois formatos contra a API real (manual, opcional mas recomendado)**
+- [ ] **Passo 10: conferir dois formatos contra a API real (manual, opcional mas recomendado)**
 
 Com um token pessoal em `$CU` e um `list_id` qualquer de uma tarefa sua:
 
@@ -3788,7 +3788,7 @@ impl Engine {
 Run: `cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: todos PASS (clickup, domain, store, engine).
 
-- [x] **Passo 8: conferir o cofre real (manual, Linux)**
+- [ ] **Passo 8: conferir o cofre real (manual, Linux)**
 
 Os testes usam `MemorySecretStore`; o `KeyringStore` real é verificado de ponta a ponta na Tarefa 10 (login real e reabrir o app sem pedir token). Dentro do devcontainer o app fala com o Secret Service **do host** pelo socket do DBus montado (o `KeyringStore` real grava no seu cofre). Se o login falhar com "erro no cofre de senhas", confira no container se `secret-tool search service clickup-task-tracker` responde sem erro de conexão; se não responder, o socket `/run/user/1000/bus` não foi montado (ver Tarefa 0, Passo 2).
 
@@ -4090,7 +4090,7 @@ pub fn run() {
 Run: `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: sem avisos (se `clippy` não estiver instalado: `rustup component add clippy`); todos os testes PASS.
 
-- [x] **Passo 8: conferir o IPC pelo console (manual)**
+- [ ] **Passo 8: conferir o IPC pelo console (manual)**
 
 Run: `npm run tauri dev`. Na janela, abra o DevTools (botão direito → Inspecionar) e rode no console:
 
@@ -5558,7 +5558,7 @@ Esperado: `limpo`.
 Run: `npm run lint && npm test`
 Esperado: sem erros.
 
-- [x] **Passo 9: verificação de ponta a ponta (manual, com conta real)**
+- [ ] **Passo 9: verificação de ponta a ponta (manual, com conta real)**
 
 Run: `npm run tauri dev`
 
@@ -5597,7 +5597,7 @@ git commit -m "feat(front): telas de login, contas e tarefas ligadas ao Rust"
   - Comando `set_shortcut({ shortcut })`.
   - Fechar a janela `main` só oculta.
 
-- [ ] **Passo 1: dependências**
+- [x] **Passo 1: dependências**
 
 ```bash
 cd src-tauri
@@ -5606,7 +5606,7 @@ cd ..
 npm i @tauri-apps/plugin-autostart@^2
 ```
 
-- [ ] **Passo 2: `src-tauri/src/app/windows.rs` completo**
+- [x] **Passo 2: `src-tauri/src/app/windows.rs` completo**
 
 ```rust
 use tauri::{AppHandle, Manager, Window, WindowEvent};
@@ -5630,7 +5630,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
 }
 ```
 
-- [ ] **Passo 3: `src-tauri/src/app/tray.rs`**
+- [x] **Passo 3: `src-tauri/src/app/tray.rs`**
 
 ```rust
 use std::sync::Arc;
@@ -5734,7 +5734,7 @@ pub fn refresh(app: &AppHandle, snapshot: &Snapshot) {
 }
 ```
 
-- [ ] **Passo 4: `src-tauri/src/app/shortcut.rs`**
+- [x] **Passo 4: `src-tauri/src/app/shortcut.rs`**
 
 ```rust
 use tauri::AppHandle;
@@ -5760,7 +5760,7 @@ pub fn register(app: &AppHandle, accelerator: &str) -> Result<(), AppError> {
 }
 ```
 
-- [ ] **Passo 5: `src-tauri/src/app/notify.rs` completo**
+- [x] **Passo 5: `src-tauri/src/app/notify.rs` completo**
 
 ```rust
 use std::sync::Arc;
@@ -5782,7 +5782,7 @@ pub fn notify(app: &AppHandle) {
 }
 ```
 
-- [ ] **Passo 6: `src-tauri/src/app/loops.rs`** — acrescentar um terceiro loop ao final de `spawn` (antes do `}` que fecha a função), para o tempo no menu da bandeja andar:
+- [x] **Passo 6: `src-tauri/src/app/loops.rs`** — acrescentar um terceiro loop ao final de `spawn` (antes do `}` que fecha a função), para o tempo no menu da bandeja andar:
 
 ```rust
     // Atualiza o "H:MM" do menu da bandeja.
@@ -5800,7 +5800,7 @@ pub fn notify(app: &AppHandle) {
 
 E, para isso compilar: adicionar `const TRAY_INTERVAL: Duration = Duration::from_secs(30);` junto das outras constantes, e logo no início de `spawn` (antes de `let a = app.clone();`) a linha `let app_for_tray = app.clone();`.
 
-- [ ] **Passo 7: comando `set_shortcut`** — acrescentar ao final de `src-tauri/src/app/commands.rs`:
+- [x] **Passo 7: comando `set_shortcut`** — acrescentar ao final de `src-tauri/src/app/commands.rs`:
 
 ```rust
 #[tauri::command]
@@ -5817,7 +5817,7 @@ pub fn set_shortcut(app: AppHandle, engine: Eng<'_>, shortcut: String) -> Result
 }
 ```
 
-- [ ] **Passo 8: `src-tauri/src/app/mod.rs` completo**
+- [x] **Passo 8: `src-tauri/src/app/mod.rs` completo**
 
 ```rust
 pub mod commands;
@@ -5868,7 +5868,7 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-- [ ] **Passo 9: `src-tauri/src/lib.rs` completo**
+- [x] **Passo 9: `src-tauri/src/lib.rs` completo**
 
 ```rust
 mod app;
@@ -5921,9 +5921,9 @@ pub fn run() {
 }
 ```
 
-- [ ] **Passo 10: `src-tauri/capabilities/default.json`** — acrescentar `"autostart:default"` à lista `permissions`.
+- [x] **Passo 10: `src-tauri/capabilities/default.json`** — acrescentar `"autostart:default"` à lista `permissions`.
 
-- [ ] **Passo 11: compilar e testar**
+- [x] **Passo 11: compilar e testar**
 
 Run: `cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings && cargo test --manifest-path src-tauri/Cargo.toml`
 Esperado: sem avisos; testes PASS.
@@ -5942,7 +5942,7 @@ Run: `npm run tauri dev`
 6. Com o `tauri dev` aberto, rodar em outro terminal `./src-tauri/target/debug/clickup-task-tracker` → a segunda instância encerra na hora e a janela da primeira aparece.
 7. "Sair" encerra o app.
 
-- [ ] **Passo 13: commit**
+- [x] **Passo 13: commit**
 
 ```bash
 git add -A
