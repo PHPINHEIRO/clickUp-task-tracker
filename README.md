@@ -2,6 +2,20 @@
 
 App de bandeja para Linux, Windows e macOS que mostra as tarefas do ClickUp atribuídas a você, controla o timer e soma as horas do dia, da semana e do mês contra as suas metas.
 
+## Como é
+
+<p align="center">
+  <img src="docs/screenshots/tarefas.png" alt="Janela principal com o timer rodando, metas do dia, semana e mês e a lista de tarefas" width="320">
+  &nbsp;
+  <img src="docs/screenshots/configuracoes.png" alt="Tela de configurações: jornada semanal, pill, inicialização e atalho" width="320">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/pill.png" alt="Pill flutuante com o timer e o botão de parar" width="260">
+</p>
+
+<sub>Dados de exemplo.</sub>
+
 ## Instalar
 
 Baixe o arquivo do seu sistema na página de [Releases](https://github.com/PHPINHEIRO/clickUp-task-tracker/releases).
