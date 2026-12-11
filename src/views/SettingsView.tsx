@@ -1,3 +1,4 @@
+import { getVersion } from '@tauri-apps/api/app';
 import { disable, enable, isEnabled } from '@tauri-apps/plugin-autostart';
 import { useEffect, useState } from 'react';
 import { AppHeader } from '../components/AppHeader';
@@ -22,11 +23,18 @@ export function SettingsView({ snapshot, run, onBack }: SettingsViewProps) {
   const [shortcut, setShortcut] = useState(snapshot.appSettings.shortcut);
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
+  const [version, setVersion] = useState<string | null>(null);
 
   useEffect(() => {
     isEnabled()
       .then(setAutostart)
       .catch(() => setAutostart(null));
+  }, []);
+
+  useEffect(() => {
+    getVersion()
+      .then(setVersion)
+      .catch(() => setVersion(null));
   }, []);
 
   const perDay = form.weeklyHours / Math.max(1, form.workdays.length);
@@ -160,6 +168,10 @@ export function SettingsView({ snapshot, run, onBack }: SettingsViewProps) {
           <MaterialIcon name={saved ? 'check' : 'save'} className="text-[18px]" />
           {saved ? t.settings.saved : t.settings.save}
         </button>
+
+        {version && (
+          <p className="text-center font-mono text-mono-sm text-on-surface-variant">{t.settings.version(version)}</p>
+        )}
       </main>
     </>
   );
