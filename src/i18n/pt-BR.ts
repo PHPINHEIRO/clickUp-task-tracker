@@ -85,6 +85,7 @@ export const t = {
     shortcutHint: 'Ex.: Ctrl+Alt+T, CommandOrControl+Shift+K',
     save: 'Salvar',
     saved: 'Salvo',
+    version: (v: string) => `clickUp-task-tracker v${v}`,
   },
   workdays: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
   update: {
