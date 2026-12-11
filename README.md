@@ -40,6 +40,30 @@ Login com OAuth chega numa próxima versão.
 
 O app só lê suas tarefas, muda o status, inicia/para o timer e lê suas horas. Ele não cria, edita nem exclui tarefas.
 
+## Desinstalar por completo
+
+Remover o programa não apaga o que o app guardou no seu computador. Para tirar tudo, siga os passos na ordem. Se quiser, antes de começar, abra o app e use **Remover** em cada conta (em **Trocar conta**), o que já apaga o token do cofre de senhas.
+
+1. **Feche o app** (menu da bandeja → **Sair**).
+2. **Desative a inicialização automática.** O app liga isso sozinho na primeira execução. Desligue **Iniciar com o sistema** em **Configurações** antes de desinstalar, ou apague a entrada depois (veja a tabela).
+3. **Remova o programa.**
+   - **Linux:** `.deb`: `sudo apt remove clickup-task-tracker`. `.AppImage`: apague o arquivo.
+   - **Windows:** **Configurações → Aplicativos → clickUp-task-tracker → Desinstalar**.
+   - **macOS:** arraste `clickUp-task-tracker.app` de `/Applications` para a Lixeira.
+4. **Apague os dados locais** (cache de tarefas, configurações e posição da pill):
+
+   | Sistema | Pastas e entradas a apagar |
+   |---|---|
+   | Linux | `~/.local/share/com.phpinheiro.clickup-task-tracker`, `~/.config/com.phpinheiro.clickup-task-tracker`, `~/.cache/com.phpinheiro.clickup-task-tracker` e `~/.config/autostart/clickUp-task-tracker.desktop` |
+   | Windows | `%APPDATA%\com.phpinheiro.clickup-task-tracker` e `%LOCALAPPDATA%\com.phpinheiro.clickup-task-tracker`. A inicialização automática fica no `regedit`, em `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run` (apague o valor `clickUp-task-tracker`) |
+   | macOS | `~/Library/Application Support/com.phpinheiro.clickup-task-tracker`, `~/Library/Caches/com.phpinheiro.clickup-task-tracker`, `~/Library/WebKit/com.phpinheiro.clickup-task-tracker` e `~/Library/LaunchAgents/com.phpinheiro.clickup-task-tracker.plist` |
+
+5. **Apague o token do cofre de senhas.** Ele fica sob o serviço `clickup-task-tracker`, uma entrada por conta.
+   - **Linux:** `secret-tool clear service clickup-task-tracker` (pacote `libsecret-tools`), ou apague pelo **Senhas e Chaves** / KWallet.
+   - **Windows:** **Gerenciador de Credenciais → Credenciais do Windows** e remova as entradas que contêm `clickup-task-tracker`.
+   - **macOS:** **Acesso às Chaves**, busque `clickup-task-tracker` e apague, ou rode `security delete-generic-password -s clickup-task-tracker` (repita até aparecer "item not found").
+6. **Revogue o token no ClickUp** (opcional, mas recomendado): em **Configurações → Apps**, apague o API Token que você gerou para o app.
+
 ## Desenvolvimento
 
 Nada de Rust ou Node no seu computador: o ambiente inteiro vive no devcontainer (`.devcontainer/`). Você só precisa de Docker e do VS Code com a extensão **Dev Containers** (ou a CLI `@devcontainers/cli`).
